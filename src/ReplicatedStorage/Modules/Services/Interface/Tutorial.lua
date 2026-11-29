@@ -581,7 +581,12 @@ local function makePlan(Step: number): Plan?
 			end
 		end
 
-		local best = -1
+		local best = -math.huge
+		local camera = WKS.CurrentCamera
+		local params = RaycastParams.new()
+
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = if plr.Character then {plr.Character} else {}
 
 		for _, child in walls:GetChildren() do
 			if child:IsA('BasePart') then
@@ -589,6 +594,15 @@ local function makePlan(Step: number): Plan?
 
 				for _, spot in doors do
 					gap = math.min(gap, (child.Position - spot).Magnitude)
+				end
+
+				if camera then
+					local eye = camera.CFrame.Position
+					local hit = WKS:Raycast(eye, (child.Position - eye) * 1.05, params)
+
+					if not hit or hit.Instance ~= child then
+						gap -= 1000
+					end
 				end
 
 				if gap > best then
@@ -617,6 +631,8 @@ local function setGhosts(List: {{CFrame: CFrame, Size: Vector3}}?)
 			ghost = Instance.new('Part')
 			ghost.Anchored = true
 			ghost.CanCollide = false
+			ghost.CanQuery = false
+			ghost.CanTouch = false
 			ghost.CanQuery = false
 			ghost.CanTouch = false
 			ghost.CastShadow = false
