@@ -219,7 +219,15 @@ local function pickCorner(Lot: Instance): Vector2?
 	local camera = WKS.CurrentCamera
 	local board = Lot:FindFirstChild('Board') :: BasePart?
 
-	if not camera or not board or BLD_Client:GetMode() == 'None' or os.clock() - buildSince < 1.5 then
+	if BLD_Client:GetMode() == 'None' then
+		buildSince = 0
+
+		return nil
+	elseif buildSince == 0 then
+		buildSince = os.clock()
+	end
+
+	if not camera or not board or os.clock() - buildSince < 1.5 then
 		return nil
 	end
 
@@ -813,12 +821,6 @@ function Tutorial:Init()
 	end)
 
 	BLD_CSignals.ModeChanged:Connect(function(Mode)
-		if Mode == 'None' then
-			buildSince = 0
-		elseif buildSince == 0 then
-			buildSince = os.clock()
-		end
-
 		local step = getStep()
 		local tool = getTool(Mode)
 
