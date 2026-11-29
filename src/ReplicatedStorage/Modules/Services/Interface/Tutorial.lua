@@ -56,6 +56,7 @@ local locked: {[GuiObject]: boolean} = {}
 local ghosts: {BasePart} = {}
 local current: Plan? = nil
 local touring = false
+local cardWanted = false
 local cardSize: UDim2
 
 local function getStep(): number?
@@ -654,6 +655,7 @@ local function render()
 
 	focus.Visible = false
 	finger.Visible = false
+	card.Visible = cardWanted and not (plan and plan.Drag)
 
 	if not plan then
 		setGhosts(nil)
@@ -694,6 +696,12 @@ local function render()
 
 		if spot then
 			local pulse = 50 + math.sin(os.clock() * 6) * 10
+			local low = card.AbsolutePosition - origin - Vector2.new(40, 40)
+			local high = low + card.AbsoluteSize + Vector2.new(80, 120)
+
+			if spot.X > low.X and spot.X < high.X and spot.Y > low.Y and spot.Y < high.Y then
+				card.Visible = false
+			end
 
 			showRect(spot - Vector2.new(pulse / 2, pulse / 2), Vector2.new(pulse, pulse), true)
 			showHand(spot, true)
@@ -721,7 +729,7 @@ local function placeCard()
 end
 
 local function showCard(Step: number?, Plan: Plan?)
-	card.Visible = Step ~= nil and Plan ~= nil and Plan.Drag == nil and not touring
+	cardWanted = Step ~= nil and Plan ~= nil and not touring
 
 	if not Step or not Plan then
 		return
@@ -752,6 +760,7 @@ end
 local function runTour()
 	touring = true
 	current = nil
+	cardWanted = false
 	card.Visible = false
 
 	task.wait(3.5)
