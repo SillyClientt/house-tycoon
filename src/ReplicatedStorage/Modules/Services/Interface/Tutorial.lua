@@ -696,8 +696,8 @@ local function render()
 
 		if spot then
 			local pulse = 50 + math.sin(os.clock() * 6) * 10
-			local low = card.AbsolutePosition - origin - Vector2.new(40, 40)
-			local high = low + card.AbsoluteSize + Vector2.new(80, 120)
+			local low = card.AbsolutePosition - origin - Vector2.new(90, 40)
+			local high = low + card.AbsoluteSize + Vector2.new(180, 140)
 
 			if spot.X > low.X and spot.X < high.X and spot.Y > low.Y and spot.Y < high.Y then
 				card.Visible = false
