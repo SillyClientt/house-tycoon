@@ -205,18 +205,32 @@ local function pickCorner(Lot: Instance): Vector2?
 	local bottom = if buildBar.Visible then buildBar.AbsolutePosition.Y - 40 else view.Y * 0.7
 	local centre = camera:WorldToViewportPoint(board.Position)
 	local edge = camera:WorldToViewportPoint(board.Position + board.CFrame.RightVector * board.Size.X / 2)
-	local clear = math.abs(edge.X - centre.X) + 60
+	local clear = math.abs(edge.X - centre.X) + 30
 	local bounds = GRD_UTILS.GetBounds(Lot)
 	local best: Vector2? = nil
 	local bestScore = -math.huge
 
 	for x = bounds.X0 + 1, bounds.X1 - 3 do
 		for z = bounds.Z0 + 1, bounds.Z1 - 3 do
-			local spot, seen = camera:WorldToViewportPoint(point(Lot, x + 1, z + 1, 0))
-			local gap = math.abs(spot.X - centre.X)
+			local fits = true
+			local nearest = math.huge
+			local middle = 0
 
-			if seen and spot.Y > top and spot.Y < bottom and gap > clear and spot.X > 60 and spot.X < view.X - 60 then
-				local score = -math.abs(gap - clear) - math.abs(spot.Y - (top + bottom) / 2) * 0.5
+			for _, offset in {Vector2.new(0, 0), Vector2.new(2, 0), Vector2.new(0, 2), Vector2.new(2, 2)} do
+				local spot, seen = camera:WorldToViewportPoint(point(Lot, x + offset.X, z + offset.Y, 0))
+				local gap = math.abs(spot.X - centre.X)
+
+				if not seen or spot.Y < top or spot.Y > bottom or gap < clear or spot.X < 40 or spot.X > view.X - 40 then
+					fits = false
+					break
+				end
+
+				nearest = math.min(nearest, gap)
+				middle += spot.Y / 4
+			end
+
+			if fits then
+				local score = -nearest - math.abs(middle - (top + bottom) / 2) * 0.5
 
 				if score > bestScore then
 					bestScore = score
