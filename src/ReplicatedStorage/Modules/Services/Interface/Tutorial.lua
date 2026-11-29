@@ -192,6 +192,29 @@ end
 local rooms: {[Instance]: Vector2} = {}
 local buildSince = 0
 
+local function screenRect(Camera: Camera, Root: BasePart): (Vector2, Vector2)
+	local low = Vector2.new(math.huge, math.huge)
+	local high = Vector2.new(-math.huge, -math.huge)
+	local parts: {Instance} = Root:GetDescendants()
+
+	table.insert(parts, Root)
+
+	for _, part in parts do
+		if part:IsA('BasePart') then
+			local half = part.Size / 2
+
+			for _, sign in {Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1)} do
+				local spot = Camera:WorldToViewportPoint(part.CFrame * (half * sign))
+
+				low = Vector2.new(math.min(low.X, spot.X), math.min(low.Y, spot.Y))
+				high = Vector2.new(math.max(high.X, spot.X), math.max(high.Y, spot.Y))
+			end
+		end
+	end
+
+	return low - Vector2.new(30, 30), high + Vector2.new(30, 30)
+end
+
 local function pickCorner(Lot: Instance): Vector2?
 	local camera = WKS.CurrentCamera
 	local board = Lot:FindFirstChild('Board') :: BasePart?
@@ -203,9 +226,7 @@ local function pickCorner(Lot: Instance): Vector2?
 	local view = camera.ViewportSize
 	local top = view.Y * 0.12
 	local bottom = if buildBar.Visible then buildBar.AbsolutePosition.Y - 40 else view.Y * 0.7
-	local centre = camera:WorldToViewportPoint(board.Position)
-	local edge = camera:WorldToViewportPoint(board.Position + board.CFrame.RightVector * board.Size.X / 2)
-	local clear = math.abs(edge.X - centre.X) * 1.4 + 40
+	local low, high = screenRect(camera, board)
 	local bounds = GRD_UTILS.GetBounds(Lot)
 	local best: Vector2? = nil
 	local bestScore = -math.huge
@@ -213,20 +234,18 @@ local function pickCorner(Lot: Instance): Vector2?
 	for x = bounds.X0 + 1, bounds.X1 - 3 do
 		for z = bounds.Z0 + 1, bounds.Z1 - 3 do
 			local miss = 0
-			local nearest = math.huge
-			local middle = 0
+			local middle = Vector2.zero
 
 			for _, offset in {Vector2.new(0, 0), Vector2.new(2, 0), Vector2.new(0, 2), Vector2.new(2, 2)} do
 				local spot = camera:WorldToViewportPoint(point(Lot, x + offset.X, z + offset.Y, 0))
-				local gap = math.abs(spot.X - centre.X)
+				local inside = math.min(spot.X - low.X, high.X - spot.X, spot.Y - low.Y, high.Y - spot.Y)
 
-				miss += math.max(0, top - spot.Y) + math.max(0, spot.Y - bottom) + math.max(0, clear - gap) * 2
+				miss += math.max(0, inside) * 2 + math.max(0, top - spot.Y) + math.max(0, spot.Y - bottom)
 				miss += math.max(0, 40 - spot.X) + math.max(0, spot.X - (view.X - 40))
-				nearest = math.min(nearest, gap)
-				middle += spot.Y / 4
+				middle += Vector2.new(spot.X, spot.Y) / 4
 			end
 
-			local score = -miss * 10 - nearest - math.abs(middle - (top + bottom) / 2) * 0.5
+			local score = -miss * 10 - (middle - Vector2.new(view.X / 2, (top + bottom) / 2)).Magnitude
 
 			if score > bestScore then
 				bestScore = score
