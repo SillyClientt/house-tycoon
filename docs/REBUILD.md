@@ -16,7 +16,7 @@ Player data uses the ProfileStore index `Public v0`. Changing it starts everyone
 ## Steps
 1. Create a new place. Install Rojo and run `rojo serve` in this folder, connect from Studio.
 2. Confirm ReplicatedStorage has `Modules`, `Remotes`, and ServerStorage has `Modules`. Create `ReplicatedStorage/Assets` (Walls and other assets) and `SoundService`-referenced sounds used by `SoundConfigs`.
-3. Run `setup/0_Cleanup.lua`, then the scripts in numeric order through `33_Tutorial.lua` (script 19 does not exist), each pasted into the Studio command bar. Click Continue on the dangerous-command dialog.
+3. Run `setup/0_Cleanup.lua`, then the scripts in numeric order through `34_PlaceColour.lua` (script 19 does not exist), each pasted into the Studio command bar. Click Continue on the dangerous-command dialog.
 4. Set Workspace attribute `ResetData` to true for first tests, false to test saving. Set `Testing` to true to use a mock data store.
 5. Game Settings: max players 4.
 6. In Creator Hub create the five passes and eight developer products from `StoreConfigs` at your prices, then put the ids in `StoreConfigs`.

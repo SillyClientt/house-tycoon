@@ -20,8 +20,9 @@ The UI is real StarterGui UI (not code-built). The scripts in `setup/` create it
 - HUD and windows use Scale, AnchorPoint and UIAspectRatioConstraint.
 - The event, free gift and group pills live in their own ScreenGui `TopPills` with `ScreenInsets = TopbarSafeInsets`, so they sit in the Roblox top bar row on every device instead of being pushed off screen.
 - `Interface/Canvas.lua` replaces AutomaticCanvasSize on every ScrollingFrame with a CanvasSize computed from the layout's AbsoluteContentSize plus padding, so the last row is never cut off.
-- The tutorial card shrinks to fit between the profile card and the right edge on narrow screens.
-- Checked with the Studio device emulator at 1440x900, HD 1080 and VGA 640x480.
+- The tutorial card shrinks to fit between the profile card and the right edge on narrow screens, and hides while the hand points underneath it.
+- The placing colour panel (`HUD.PlaceColour`) sits just above the HouseTools floor bar and scales down (to half at most) when the screen is short.
+- Checked with the Studio device emulator at 1440x900, HD 1080, VGA 640x480 and 720x450. Real phones, tablets and consoles have not been checked yet.
 
 ## Build scripts
-`3_BuildHud`, `6_HudUpdate`, `7_HudV2`, `16_UIPolish`, `20_RestyleHud`, `25_RealUI`, `26_ScaleUI`, `27_HudTidy`, `29_TopPills`, `30_StairsAndHeights`, `31_TopPillsAndPaint`, `33_Tutorial` in that order. `32_BoardsAtSpawn` moves the leaderboards around the plaza. Script 30 adds the HEIGHT button next to MIRROR in the build bar and the CEILING button in the HouseTools panel.
+`3_BuildHud`, `6_HudUpdate`, `7_HudV2`, `16_UIPolish`, `20_RestyleHud`, `25_RealUI`, `26_ScaleUI`, `27_HudTidy`, `29_TopPills`, `30_StairsAndHeights`, `31_TopPillsAndPaint`, `33_Tutorial`, `34_PlaceColour` in that order. `32_BoardsAtSpawn` moves the leaderboards around the plaza. Script 30 adds the HEIGHT button next to MIRROR in the build bar and the CEILING button in the HouseTools panel.

@@ -71,7 +71,10 @@ Group: members of SJoe Productions (group 348279) earn +10% Dirhams from every s
 Players are not given a street when they join. They claim any free street and their saved houses load onto it.
 
 ## Tutorial (`TutorialConfigs`)
-New players see only their profile and money. A step card, a world arrow and a glowing button guide them: claim a street, pick the FREE BUILD client, build a closed room, floor, door, window, roof, place a bed, sell. Buttons and build tools unlock as they are taught. Finishing gives 1,000 Dirhams and a short tour of the remaining buttons. SKIP appears from step 3. Players with a house already built skip it automatically.
+New players see only their profile and money. Kids do not read, so the guide shows, it does not tell: each step is one icon and two or three words (TAP BUILD!, DRAG LIKE THIS!, TAP THE BED!), a big hand points at or taps the exact thing, and buttons glow. For the room the hand draws each wall over yellow lines on the ground, farthest wall first. The card steps aside when it would cover what the hand points at, and the usual hint banner stays hidden until the guide ends. Steps: claim a street, pick the FREE BUILD client, build a closed room, floor, door, window, roof, buy and place a bed (the shop opens on it), tap STOP, sell. Buttons and build tools unlock as they are taught. Finishing gives 1,000 Dirhams and a short tour of the remaining buttons; windows stay shut until the tour ends. SKIP appears from step 3. Players with a house already built skip it automatically.
+
+## Furniture colour
+While placing any furniture a PICK A COLOUR panel sits above the floor bar: palette swatches, ANY COLOUR (hue strip and shade square) and RESET. The preview shows the colour and the item is placed with it (`Tint` attribute, saved with the house).
 
 ## Staff
 `StaffConfigs.UserIds` lists staff who can give money to players (amount 10,000).

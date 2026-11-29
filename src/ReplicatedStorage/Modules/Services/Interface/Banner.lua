@@ -9,6 +9,7 @@ local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClie
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local BRD_Client = require(RPS.Modules.Services.BoardService.BoardServiceClient)
+local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 local JOB_UTILS = require(RPS.Modules.Utils.JobUtils)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 local INP_UTILS = require(RPS.Modules.Utils.InputUtils)
@@ -78,7 +79,10 @@ local function refresh()
 		text = 'READ THE JOB BOARD BY YOUR YARD, THEN PRESS BUILD!'
 	end
 
-	banner.Visible = text ~= nil and not catalogue.Visible and not jobs.Visible and BRD_Client:GetFocused() == nil
+	local step = plr:GetAttribute('TutorialStep')
+	local learning = typeof(step) == 'number' and step ~= TUT_CONFIGS.Done
+
+	banner.Visible = text ~= nil and not learning and not catalogue.Visible and not jobs.Visible and BRD_Client:GetFocused() == nil
 
 	if text and label.Text ~= text then
 		label.Text = text
@@ -92,6 +96,7 @@ function Banner:Init()
 	PLT_CSignals.PlotChanged:Connect(refresh)
 	catalogue:GetPropertyChangedSignal('Visible'):Connect(refresh)
 	jobs:GetPropertyChangedSignal('Visible'):Connect(refresh)
+	plr:GetAttributeChangedSignal('TutorialStep'):Connect(refresh)
 
 	FRN_CSignals.PlacingChanged:Connect(function(Id)
 		placing = Id
