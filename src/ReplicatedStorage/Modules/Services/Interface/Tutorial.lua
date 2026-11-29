@@ -205,7 +205,7 @@ local function pickCorner(Lot: Instance): Vector2?
 	local bottom = if buildBar.Visible then buildBar.AbsolutePosition.Y - 40 else view.Y * 0.7
 	local centre = camera:WorldToViewportPoint(board.Position)
 	local edge = camera:WorldToViewportPoint(board.Position + board.CFrame.RightVector * board.Size.X / 2)
-	local clear = math.abs(edge.X - centre.X) + 30
+	local clear = math.abs(edge.X - centre.X) * 1.4 + 40
 	local bounds = GRD_UTILS.GetBounds(Lot)
 	local best: Vector2? = nil
 	local bestScore = -math.huge
