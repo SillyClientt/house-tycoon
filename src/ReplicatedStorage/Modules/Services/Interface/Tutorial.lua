@@ -599,9 +599,19 @@ local function makePlan(Step: number): Plan?
 				if camera then
 					local eye = camera.CFrame.Position
 					local hit = WKS:Raycast(eye, (child.Position - eye) * 1.05, params)
+					local board = lot:FindFirstChild('Board') :: BasePart?
+					local spot = camera:WorldToViewportPoint(child.Position)
 
 					if not hit or hit.Instance ~= child then
 						gap -= 1000
+					end
+
+					if board then
+						local low, high = screenRect(camera, board)
+
+						if spot.X > low.X - 40 and spot.X < high.X + 40 and spot.Y > low.Y and spot.Y < high.Y then
+							gap -= 500
+						end
 					end
 				end
 
