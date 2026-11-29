@@ -470,6 +470,12 @@ local function makePlan(Step: number): Plan?
 		return nil
 	end
 
+	if (config.Id == 'Client' or config.Id == 'Sell') and (BLD_Client:GetMode() ~= 'None' or FRN_Client:GetPlacing()) then
+		local controls = hud:FindFirstChild('Controls')
+
+		return {Hint = 'Stop', Gui = if controls then controls:FindFirstChild('Stop') :: GuiObject? else nil}
+	end
+
 	if config.Id == 'Client' then
 		return boardPlan(lot, 'Go')
 	elseif config.Id == 'Sell' then
