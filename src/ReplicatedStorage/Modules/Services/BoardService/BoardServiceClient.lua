@@ -247,7 +247,7 @@ local function renderOffers(Lot: Instance, Body: ScrollingFrame, Mine: boolean)
 		button(free, 'LET\'S GO!', ORANGE, UDim2.fromOffset(180, 80), UDim2.new(1, -16, 0, 35), function()
 			remotes.Accept:FireServer(Lot.Name, 0)
 			SDS.Notification.Accept:Play()
-		end)
+		end):SetAttribute('Tutorial', 'Go')
 	end
 
 	for index, offer in JOB_UTILS.GetOffers(Lot) do
@@ -423,7 +423,7 @@ local function renderJob(Lot: Instance, Body: ScrollingFrame, Mine: boolean)
 		button(actions, 'SELL +'..INT_UTILS.FormatNumber(value), GREEN, UDim2.fromOffset(300, 70), UDim2.new(0.5, -10, 0, 50), function()
 			remotes.Sell:FireServer(Lot.Name)
 			SDS.Notification.ClaimReward:Play()
-		end)
+		end):SetAttribute('Tutorial', 'Sell')
 
 		button(actions, 'RENT +'..INT_UTILS.FormatNumber(JOB_UTILS.GetRent(value))..'/'..JOB_CONFIGS.RentInterval..'s', SKY, UDim2.fromOffset(300, 70), UDim2.new(1, -14, 0, 50), function()
 			remotes.Rent:FireServer(Lot.Name)

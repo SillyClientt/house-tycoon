@@ -25,6 +25,7 @@ local INP_UTILS = require(RPS.Modules.Utils.InputUtils)
 local plr = PLS.LocalPlayer
 
 local placing: string? = nil
+local tint: Color3? = nil
 local rotation = 0
 local preview: Model? = nil
 local highlight: Highlight? = nil
@@ -43,6 +44,9 @@ local function makePreview(Id: string): Model
 			part.CanTouch = false
 		end
 	end
+
+	model:SetAttribute('Tint', tint)
+	BLD_UTILS.ApplyLook(model)
 
 	highlight = Instance.new('Highlight')
 	highlight.FillTransparency = 0.6
@@ -90,6 +94,19 @@ function FurnitureServiceClient:Init()
 	plr.CharacterRemoving:Connect(function()
 		FurnitureServiceClient:StopPlacing()
 	end)
+end
+
+function FurnitureServiceClient:SetTint(Color: Color3?)
+	tint = Color
+
+	if preview then
+		preview:SetAttribute('Tint', tint)
+		BLD_UTILS.ApplyLook(preview)
+	end
+end
+
+function FurnitureServiceClient:GetTint(): Color3?
+	return tint
 end
 
 function FurnitureServiceClient:GetPlacing(): string?
@@ -225,7 +242,7 @@ function FurnitureServiceClient:Place()
 	end
 
 	EFX_UTILS.PlaySound(SDS.Construction.Pop, GRD_UTILS.ToWorld(spot.Lot, Vector3.new(spot.X, 0, spot.Z)).Position)
-	RPS.Remotes.FurnitureService.Place:FireServer(GRD_UTILS.GetLotKey(spot.Lot), id, spot.X, spot.Z, rotation, spot.Free)
+	RPS.Remotes.FurnitureService.Place:FireServer(GRD_UTILS.GetLotKey(spot.Lot), id, spot.X, spot.Z, rotation, spot.Free, tint)
 end
 
 return FurnitureServiceClient

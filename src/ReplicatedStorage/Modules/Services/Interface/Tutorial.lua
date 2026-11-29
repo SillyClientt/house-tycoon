@@ -4,12 +4,19 @@ local Tutorial = {}
 local PLS = game:GetService('Players')
 local RNS = game:GetService('RunService')
 local RPS = game:GetService('ReplicatedStorage')
+local WKS = game:GetService('Workspace')
 
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)
+local BRD_Client = require(RPS.Modules.Services.BoardService.BoardServiceClient)
+local FRN_Client = require(RPS.Modules.Services.FurnitureService.FurnitureServiceClient)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)
+local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
+local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
+local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
+local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
 local plr = PLS.LocalPlayer :: Player
@@ -17,11 +24,24 @@ local plrGui = plr.PlayerGui
 
 local DONE = TUT_CONFIGS.Done
 local TOOLS = {'Wall', 'Floor', 'Door', 'Window', 'Roof', 'Paint', 'Colour', 'Bulldoze'}
+local CELL = PLT_CONFIGS.CellSize
+local HALF = PLT_CONFIGS.CellSize * PLT_CONFIGS.MaxCells / 2
 local PAD = 6
+local GHOST = Color3.fromRGB(255, 214, 50)
+
+type Plan = {
+	Hint: string,
+	Gui: GuiObject?,
+	Surface: GuiObject?,
+	Tap: Vector3?,
+	Drag: {Vector3}?,
+	Ghosts: {{CFrame: CFrame, Size: Vector3}}?
+}
 
 local gui: ScreenGui
 local card: Frame
 local focus: Frame
+local focusCorner: UICorner
 local finger: ImageLabel
 local tour: Frame
 local hud: ScreenGui
@@ -33,7 +53,8 @@ local pills: ScreenGui
 
 local wanted: {[GuiObject]: boolean} = {}
 local locked: {[GuiObject]: boolean} = {}
-local target: GuiObject? = nil
+local ghosts: {BasePart} = {}
+local current: Plan? = nil
 local touring = false
 local cardSize: UDim2
 
@@ -92,16 +113,14 @@ end
 local function allowedTools(Step: number): {[string]: boolean}
 	local allowed = {}
 
-	if Step == DONE then
-		for _, name in TOOLS do
-			allowed[name] = true
-		end
-
-		return allowed
-	end
-
 	for index = 1, math.min(Step, #TUT_CONFIGS.Steps) do
 		for _, name in TUT_CONFIGS.Tools[TUT_CONFIGS.Steps[index].Id] or {} do
+			allowed[name] = true
+		end
+	end
+
+	if Step == DONE then
+		for _, name in TOOLS do
 			allowed[name] = true
 		end
 	end
@@ -109,20 +128,14 @@ local function allowedTools(Step: number): {[string]: boolean}
 	return allowed
 end
 
-local function applyLocks()
-	local step = getStep()
-
-	if not step then
-		return
-	end
-
-	local done = step == DONE
+local function applyLocks(Step: number)
+	local done = Step == DONE
 
 	for name, stepId in TUT_CONFIGS.Menu do
 		local button = menu:FindFirstChild(name)
 
 		if button and button:IsA('GuiObject') then
-			setLocked(button, not done and step < stepIndex(stepId))
+			setLocked(button, not done and Step < stepIndex(stepId))
 		end
 	end
 
@@ -138,7 +151,7 @@ local function applyLocks()
 		end
 	end
 
-	local allowed = allowedTools(step)
+	local allowed = allowedTools(Step)
 
 	for _, name in TOOLS do
 		local tool = getTool(name)
@@ -148,8 +161,6 @@ local function applyLocks()
 		end
 	end
 
-	pills.Enabled = done
-
 	for _, name in TUT_CONFIGS.Windows do
 		local holder = plrGui:FindFirstChild(name)
 		local window = holder and holder:FindFirstChild('Window')
@@ -158,16 +169,206 @@ local function applyLocks()
 			setLocked(window, not done)
 		end
 	end
+
+	pills.Enabled = done
 end
 
-local function getFocus(Step: number): GuiObject?
+local function getLot(): Instance?
+	local lots = PLT_Client:GetLots()
+
+	for _, lot in lots do
+		if lot:GetAttribute('JobType') then
+			return lot
+		end
+	end
+
+	return lots[1]
+end
+
+local function point(Lot: Instance, X: number, Z: number, Y: number): Vector3
+	return GRD_UTILS.ToWorld(Lot, Vector3.new(X * CELL - HALF, Y, Z * CELL - HALF)).Position
+end
+
+local function getRoomCorner(Lot: Instance): (number, number)
+	local bounds = GRD_UTILS.GetBounds(Lot)
+	local cells = bounds.X1 - bounds.X0
+
+	return bounds.X0 + cells // 2 - 1, bounds.Z0 + cells // 2 - 1
+end
+
+local function getSides(Lot: Instance): {{Edges: {string}, From: Vector2, To: Vector2}}
+	local x, z = getRoomCorner(Lot)
+
+	return {
+		{Edges = {'H_'..x..'_'..z, 'H_'..(x + 1)..'_'..z}, From = Vector2.new(x, z), To = Vector2.new(x + 2, z)},
+		{Edges = {'V_'..(x + 2)..'_'..z, 'V_'..(x + 2)..'_'..(z + 1)}, From = Vector2.new(x + 2, z), To = Vector2.new(x + 2, z + 2)},
+		{Edges = {'H_'..x..'_'..(z + 2), 'H_'..(x + 1)..'_'..(z + 2)}, From = Vector2.new(x + 2, z + 2), To = Vector2.new(x, z + 2)},
+		{Edges = {'V_'..x..'_'..z, 'V_'..x..'_'..(z + 1)}, From = Vector2.new(x, z + 2), To = Vector2.new(x, z)}
+	}
+end
+
+local function edgeGhost(Lot: Instance, Key: string): {CFrame: CFrame, Size: Vector3}
+	local dir, x, z = GRD_UTILS.ParseEdgeKey(Key)
+	local height = BLD_UTILS.GetCeiling(Lot)
+
+	return {
+		CFrame = GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, height),
+		Size = Vector3.new(CELL, height, BLD_CONFIGS.WallThickness + 0.3)
+	}
+end
+
+local function findRoom(Lot: Instance): {string}?
+	local x, z = getRoomCorner(Lot)
+	local room = BLD_UTILS.FindRoom(Lot, x, z)
+
+	if room then
+		return room
+	end
+
+	local bounds = GRD_UTILS.GetBounds(Lot)
+
+	for cx = bounds.X0, bounds.X1 - 1 do
+		for cz = bounds.Z0, bounds.Z1 - 1 do
+			if BLD_UTILS.HasWall(Lot, 'H_'..cx..'_'..cz) then
+				local found = BLD_UTILS.FindRoom(Lot, cx, cz)
+
+				if found then
+					return found
+				end
+			end
+		end
+	end
+
+	return nil
+end
+
+local function roomCenter(Lot: Instance, Y: number): Vector3
+	local room = findRoom(Lot)
+
+	if room and #room > 0 then
+		local sum = Vector2.zero
+
+		for _, key in room do
+			local cx, cz = GRD_UTILS.ParseCellKey(key)
+			sum += Vector2.new((cx :: number) + 0.5, cz + 0.5)
+		end
+
+		local middle = sum / #room
+
+		return point(Lot, middle.X, middle.Y, Y)
+	end
+
+	local x, z = getRoomCorner(Lot)
+
+	return point(Lot, x + 1, z + 1, Y)
+end
+
+local function pickWall(Lot: Instance, Avoid: string?): BasePart?
+	local x, z = getRoomCorner(Lot)
+	local walls = BLD_UTILS.GetFolder(Lot, 'Walls')
+
+	for _, key in {'H_'..x..'_'..z, 'H_'..(x + 1)..'_'..(z + 2), 'V_'..x..'_'..z, 'V_'..(x + 2)..'_'..(z + 1)} do
+		local wall = walls:FindFirstChild(key)
+
+		if wall and wall:IsA('BasePart') and key ~= Avoid then
+			return wall
+		end
+	end
+
+	for _, wall in walls:GetChildren() do
+		if wall:IsA('BasePart') and wall.Name ~= Avoid then
+			return wall
+		end
+	end
+
+	return nil
+end
+
+local function findTagged(Tag: string): GuiObject?
+	local boards = plrGui:FindFirstChild('Boards')
+
+	for _, object in if boards then boards:GetDescendants() else {} do
+		if object:IsA('GuiObject') and object:GetAttribute('Tutorial') == Tag and object.Visible then
+			return object
+		end
+	end
+
+	return nil
+end
+
+local function nearestPad(): BasePart?
+	local root = plr.Character and plr.Character:FindFirstChild('HumanoidRootPart') :: BasePart?
+	local best: BasePart?, distance = nil, math.huge
+
+	for _, plot in WKS:WaitForChild('Plots'):GetChildren() do
+		local pad = plot:FindFirstChild('ClaimPad') :: BasePart?
+
+		if pad and plot:GetAttribute('Owner') == nil and root then
+			local gap = (pad.Position - root.Position).Magnitude
+
+			if gap < distance then
+				best, distance = pad, gap
+			end
+		end
+	end
+
+	return best
+end
+
+local function isNear(Part: BasePart): boolean
+	local root = plr.Character and plr.Character:FindFirstChild('HumanoidRootPart') :: BasePart?
+
+	return root ~= nil and (root.Position - Part.Position).Magnitude < TUT_CONFIGS.NearBoard
+end
+
+local function boardPlan(Lot: Instance, Tag: string): Plan
+	if BRD_Client:GetFocused() then
+		return {Hint = Tag, Surface = findTagged(Tag)}
+	end
+
+	local board = Lot:FindFirstChild('Board') :: BasePart?
+
+	if not board then
+		return {Hint = 'Board'}
+	end
+
+	return {Hint = if isNear(board) then 'Read' else 'Board', Tap = board.Position + Vector3.new(0, board.Size.Y / 2 + 1, 0)}
+end
+
+local function makePlan(Step: number): Plan?
 	local config = TUT_CONFIGS.Steps[Step]
 
-	if not config or not config.Focus then
+	if not config then
 		return nil
 	end
 
-	if config.Focus == 'Furnish' then
+	if not PLT_Client:GetPlot() then
+		local pad = nearestPad()
+
+		return {Hint = 'Pad', Tap = if pad then pad.Position + Vector3.new(0, 2, 0) else nil}
+	end
+
+	local lot = getLot()
+
+	if not lot then
+		return nil
+	end
+
+	if config.Id == 'Client' then
+		return boardPlan(lot, 'Go')
+	elseif config.Id == 'Sell' then
+		return boardPlan(lot, 'Sell')
+	end
+
+	if BRD_Client:GetFocused() then
+		return {Hint = 'Back', Gui = hud:FindFirstChild('BoardExit') :: GuiObject?}
+	end
+
+	if config.Id == 'Furnish' then
+		if FRN_Client:GetPlacing() then
+			return {Hint = 'Place', Tap = roomCenter(lot, 0.5)}
+		end
+
 		if catalogue.Visible then
 			local box = catalogue:FindFirstChild('Box', true)
 
@@ -176,25 +377,213 @@ local function getFocus(Step: number): GuiObject?
 			end
 
 			local items = catalogue:FindFirstChild('Items')
-			local bed = items and items:FindFirstChild('Bed')
 
-			return if bed and bed:IsA('GuiObject') and bed.Visible then bed else nil
+			return {Hint = 'Bed', Gui = if items then items:FindFirstChild('Bed') :: GuiObject? else nil}
 		end
 
-		return menu:FindFirstChild('Furnish') :: GuiObject?
+		return {Hint = 'Shop', Gui = menu:FindFirstChild('Furnish') :: GuiObject?}
 	end
 
-	if not buildBar.Visible then
-		return menu:FindFirstChild('Build') :: GuiObject?
+	local tool = config.Tool :: string
+	local mode = BLD_Client:GetMode()
+
+	if mode == 'None' then
+		return {Hint = 'Build', Gui = menu:FindFirstChild('Build') :: GuiObject?}
+	elseif mode ~= tool then
+		return {Hint = tool, Gui = getTool(tool)}
 	end
 
-	local tool = getTool(config.Focus)
+	if config.Id == 'Walls' then
+		for _, side in getSides(lot) do
+			local missing = {}
 
-	if tool and BLD_Client:GetMode() ~= config.Focus then
-		return tool
+			for _, key in side.Edges do
+				if not BLD_UTILS.HasWall(lot, key) then
+					table.insert(missing, edgeGhost(lot, key))
+				end
+			end
+
+			if #missing > 0 then
+				local list = {}
+
+				for _, other in getSides(lot) do
+					for _, key in other.Edges do
+						if not BLD_UTILS.HasWall(lot, key) then
+							table.insert(list, edgeGhost(lot, key))
+						end
+					end
+				end
+
+				return {Hint = 'Drag', Drag = {point(lot, side.From.X, side.From.Y, 0.5), point(lot, side.To.X, side.To.Y, 0.5)}, Ghosts = list}
+			end
+		end
+
+		return {Hint = 'Drag'}
+	elseif config.Id == 'Floor' then
+		return {Hint = 'Inside', Tap = roomCenter(lot, 0.5)}
+	elseif config.Id == 'Roof' then
+		return {Hint = 'Inside', Tap = roomCenter(lot, BLD_UTILS.GetCeiling(lot))}
 	end
 
-	return nil
+	local door = pickWall(lot, nil)
+	local wall = if config.Id == 'Window' then pickWall(lot, door and door.Name) else door
+
+	if not wall then
+		return {Hint = 'OnWall'}
+	end
+
+	return {Hint = 'OnWall', Tap = wall.Position, Ghosts = {{CFrame = wall.CFrame, Size = wall.Size + Vector3.new(0.2, 0.2, 0.4)}}}
+end
+
+local function setGhosts(List: {{CFrame: CFrame, Size: Vector3}}?)
+	local count = if List then #List else 0
+
+	for index = 1, math.max(count, #ghosts) do
+		local info = List and List[index]
+		local ghost = ghosts[index]
+
+		if info and not ghost then
+			ghost = Instance.new('Part')
+			ghost.Anchored = true
+			ghost.CanCollide = false
+			ghost.CanQuery = false
+			ghost.CanTouch = false
+			ghost.CastShadow = false
+			ghost.Material = Enum.Material.Neon
+			ghost.Color = GHOST
+			ghost.Transparency = 0.55
+			ghost.Parent = WKS:FindFirstChild('Temp') or WKS
+			ghosts[index] = ghost
+		end
+
+		if ghost then
+			if info then
+				ghost.CFrame = info.CFrame
+				ghost.Size = info.Size
+				ghost.Transparency = 0.45 + math.sin(os.clock() * 5) * 0.1
+			else
+				ghost.Transparency = 1
+				ghost.CFrame = CFrame.new(0, -500, 0)
+			end
+		end
+	end
+end
+
+local function isShown(Object: GuiObject): boolean
+	local object: Instance? = Object
+
+	while object and object ~= plrGui do
+		if object:IsA('GuiObject') and not object.Visible then
+			return false
+		elseif object:IsA('LayerCollector') and not object.Enabled then
+			return false
+		end
+
+		object = object.Parent
+	end
+
+	return true
+end
+
+local function toScreen(Position: Vector3): Vector2?
+	local camera = WKS.CurrentCamera
+	local spot, visible = camera:WorldToViewportPoint(Position)
+
+	return if visible then Vector2.new(spot.X, spot.Y) else nil
+end
+
+local function surfaceRect(Object: GuiObject): (Vector2?, Vector2?)
+	local surface = Object:FindFirstAncestorOfClass('SurfaceGui')
+	local part = surface and surface.Adornee :: BasePart?
+
+	if not surface or not part or not part:IsA('BasePart') then
+		return nil, nil
+	end
+
+	local scale = surface.PixelsPerStud
+	local size = part.Size
+	local corner = Object.AbsolutePosition
+	local far = corner + Object.AbsoluteSize
+
+	local function world(Pixel: Vector2): Vector3
+		return (part.CFrame * CFrame.new(size.X / 2 - Pixel.X / scale, size.Y / 2 - Pixel.Y / scale, -size.Z / 2)).Position
+	end
+
+	local a, b = toScreen(world(corner)), toScreen(world(far))
+
+	if not a or not b then
+		return nil, nil
+	end
+
+	return Vector2.new(math.min(a.X, b.X), math.min(a.Y, b.Y)), Vector2.new(math.abs(b.X - a.X), math.abs(b.Y - a.Y))
+end
+
+local function showRect(At: Vector2, Size: Vector2, Round: boolean)
+	focusCorner.CornerRadius = if Round then UDim.new(0.5, 0) else UDim.new(0, 18)
+	focus.Position = UDim2.fromOffset(At.X - PAD, At.Y - PAD)
+	focus.Size = UDim2.fromOffset(Size.X + PAD * 2, Size.Y + PAD * 2)
+	focus.Visible = true
+end
+
+local function showHand(At: Vector2, Press: boolean)
+	local bob = math.sin(os.clock() * 6) * 8
+	local squash = if Press then 1 - math.max(math.sin(os.clock() * 6), 0) * 0.12 else 1
+
+	finger.Position = UDim2.fromOffset(At.X, At.Y + bob)
+	finger.Size = UDim2.fromOffset(76 * squash, 76 * squash)
+	finger.Visible = true
+end
+
+local function render()
+	local plan = current
+
+	focus.Visible = false
+	finger.Visible = false
+
+	if not plan then
+		setGhosts(nil)
+		return
+	end
+
+	setGhosts(plan.Ghosts)
+
+	local origin = gui.AbsolutePosition
+
+	if plan.Gui and isShown(plan.Gui) and plan.Gui.AbsoluteSize.Magnitude > 1 then
+		local at = plan.Gui.AbsolutePosition - origin
+		local size = plan.Gui.AbsoluteSize
+
+		showRect(at, size, false)
+		showHand(Vector2.new(at.X + size.X / 2, at.Y - PAD - 2), true)
+	elseif plan.Surface and isShown(plan.Surface) then
+		local at, size = surfaceRect(plan.Surface)
+
+		if at and size then
+			showRect(at, size, false)
+			showHand(Vector2.new(at.X + size.X / 2, at.Y - PAD - 2), true)
+		end
+	elseif plan.Drag then
+		local a, b = toScreen(plan.Drag[1]), toScreen(plan.Drag[2])
+
+		if a and b then
+			local t = math.clamp(((os.clock() % 1.8) - 0.3) / 1.2, 0, 1)
+			local spot = a:Lerp(b, t)
+
+			showRect(a - Vector2.new(18, 18), Vector2.new(36, 36), true)
+			finger.Position = UDim2.fromOffset(spot.X, spot.Y)
+			finger.Size = UDim2.fromOffset(76, 76)
+			finger.Visible = true
+		end
+	elseif plan.Tap then
+		local spot = toScreen(plan.Tap)
+
+		if spot then
+			local pulse = 50 + math.sin(os.clock() * 6) * 10
+
+			showRect(spot - Vector2.new(pulse / 2, pulse / 2), Vector2.new(pulse, pulse), true)
+			showHand(spot, true)
+		end
+	end
 end
 
 local function placeCard()
@@ -202,7 +591,6 @@ local function placeCard()
 	local screen = gui.AbsoluteSize
 	local shape = card:FindFirstChildOfClass('UIAspectRatioConstraint')
 	local aspect = if shape then shape.AspectRatio else 4.5
-
 	local width = cardSize.X.Scale * screen.X
 	local edge = if profile then profile.AbsolutePosition.X + profile.AbsoluteSize.X - gui.AbsolutePosition.X + 12 else 0
 	local room = screen.X - edge * 2
@@ -214,64 +602,25 @@ local function placeCard()
 	end
 end
 
-local function showCard(Step: number?)
-	local index = Step
+local function showCard(Step: number?, Plan: Plan?)
+	card.Visible = Step ~= nil and Plan ~= nil and not touring
 
-	if index and index ~= DONE and index > 1 and not PLT_Client:GetPlot() then
-		index = 1
-	end
-
-	local config = if index then TUT_CONFIGS.Steps[index] else nil
-
-	card.Visible = config ~= nil and not touring
-
-	if not config or not index then
+	if not Step or not Plan then
 		return
 	end
 
-	(card:WaitForChild('Icon') :: ImageLabel).Image = ICN_CONFIGS[config.Icon] or '';
-	(card:WaitForChild('Step') :: TextLabel).Text = 'STEP '..index..' OF '..#TUT_CONFIGS.Steps;
-	(card:WaitForChild('Title') :: TextLabel).Text = config.Title;
-	(card:WaitForChild('Body') :: TextLabel).Text = config.Text;
-	(card:WaitForChild('Skip') :: GuiObject).Visible = (Step or 0) >= TUT_CONFIGS.SkipFrom
-end
+	local hint = TUT_CONFIGS.Hints[Plan.Hint]
+	local title = card:WaitForChild('Title') :: TextLabel
+	local text = if hint then hint.Text else ''
 
-local function isShown(Object: GuiObject): boolean
-	local current: Instance? = Object
-
-	while current and current ~= plrGui do
-		if current:IsA('GuiObject') and not current.Visible then
-			return false
-		elseif current:IsA('LayerCollector') and not current.Enabled then
-			return false
-		end
-
-		current = current.Parent
+	if title.Text ~= text then
+		title.Text = text
+		INT_UTILS.Pop(card)
 	end
 
-	return true
-end
-
-local function render()
-	local goal = target
-
-	if not goal or not isShown(goal) or goal.AbsoluteSize.Magnitude < 1 then
-		focus.Visible = false
-		finger.Visible = false
-		return
-	end
-
-	local origin = gui.AbsolutePosition
-	local at = goal.AbsolutePosition - origin
-	local size = goal.AbsoluteSize
-	local bob = math.sin(os.clock() * 6) * 6
-
-	focus.Position = UDim2.fromOffset(at.X - PAD, at.Y - PAD)
-	focus.Size = UDim2.fromOffset(size.X + PAD * 2, size.Y + PAD * 2)
-	focus.Visible = true
-
-	finger.Position = UDim2.fromOffset(at.X + size.X / 2, at.Y - PAD - 4 + bob)
-	finger.Visible = true
+	(card:WaitForChild('Icon') :: ImageLabel).Image = ICN_CONFIGS[if hint then hint.Icon else 'Hand'] or '';
+	(card:WaitForChild('Step') :: TextLabel).Text = math.min(Step, #TUT_CONFIGS.Steps)..' / '..#TUT_CONFIGS.Steps;
+	(card:WaitForChild('Skip') :: GuiObject).Visible = Step >= TUT_CONFIGS.SkipFrom
 end
 
 local function findTourButton(Name: string): GuiObject?
@@ -284,6 +633,7 @@ end
 
 local function runTour()
 	touring = true
+	current = nil
 	card.Visible = false
 
 	task.wait(3.5)
@@ -295,10 +645,9 @@ local function runTour()
 
 	for _, item in TUT_CONFIGS.Tour do
 		(tour:WaitForChild('Icon') :: ImageLabel).Image = ICN_CONFIGS[item.Icon] or '';
-		(tour:WaitForChild('Title') :: TextLabel).Text = item.Title;
-		(tour:WaitForChild('Body') :: TextLabel).Text = item.Text
+		(tour:WaitForChild('Title') :: TextLabel).Text = item.Title
 
-		target = findTourButton(item.Button)
+		current = {Hint = 'Tour', Gui = findTourButton(item.Button)}
 		tour.Visible = true
 		INT_UTILS.Pop(tour)
 		nextBtn.Activated:Wait()
@@ -306,20 +655,26 @@ local function runTour()
 	end
 
 	tour.Visible = false
-	target = nil
+	current = nil
 	touring = false
 end
 
 local function refresh()
 	local step = getStep()
 
-	applyLocks()
-	placeCard()
-	showCard(if step and step ~= DONE then step else nil)
-
-	if not touring then
-		target = if step and step ~= DONE and PLT_Client:GetPlot() then getFocus(step) else nil
+	if not step then
+		return
 	end
+
+	applyLocks(step)
+	placeCard()
+
+	if touring then
+		return
+	end
+
+	current = if step ~= DONE then makePlan(step) else nil
+	showCard(if step ~= DONE then step else nil, current)
 end
 
 function Tutorial:Init()
@@ -327,6 +682,7 @@ function Tutorial:Init()
 	card = gui:WaitForChild('Card') :: Frame
 	cardSize = card.Size
 	focus = gui:WaitForChild('Focus') :: Frame
+	focusCorner = focus:FindFirstChildOfClass('UICorner') :: UICorner
 	finger = gui:WaitForChild('Finger') :: ImageLabel
 	tour = gui:WaitForChild('Tour') :: Frame
 	hud = plrGui:WaitForChild('HUD') :: ScreenGui
@@ -356,7 +712,6 @@ function Tutorial:Init()
 			task.spawn(runTour)
 		elseif step and last and step > last then
 			INT_UTILS.Sound('Success')
-			INT_UTILS.Pop(card)
 		end
 
 		last = step
@@ -372,6 +727,8 @@ function Tutorial:Init()
 
 			BLD_CSignals.ToolSelected:Fire(if fallback then fallback[1] else 'Wall')
 		end
+
+		task.defer(refresh)
 	end)
 
 	RNS.RenderStepped:Connect(render)
@@ -379,7 +736,7 @@ function Tutorial:Init()
 	task.spawn(function()
 		while true do
 			refresh()
-			task.wait(0.25)
+			task.wait(0.2)
 		end
 	end)
 end

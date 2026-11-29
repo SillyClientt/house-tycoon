@@ -89,9 +89,8 @@ icon.Image = ICONS.House
 icon.ScaleType = Enum.ScaleType.Fit
 icon.ZIndex = 6
 
-text(card, 'Step', Vector2.new(300, 20), CARD, Vector2.new(118, 8), 'STEP 1 OF 9', 26, nil, THEME.Colors.Sun)
-text(card, 'Title', Vector2.new(368, 30), CARD, Vector2.new(118, 28), 'GET YOUR OWN STREET!', 46)
-text(card, 'Body', Vector2.new(368, 46), CARD, Vector2.new(118, 58), 'FOLLOW THE ARROW AND STAND ON THE GLOWING PAD.', 30)
+text(card, 'Step', Vector2.new(300, 20), CARD, Vector2.new(118, 8), '1 / 9', 26, nil, THEME.Colors.Sun)
+text(card, 'Title', Vector2.new(368, 62), CARD, Vector2.new(118, 32), 'GO HERE!', 60)
 
 local skip = button(card, 'Skip', Vector2.new(92, 36), CARD, Vector2.new(CARD.X - 82, -22), 'SKIP', THEME.Colors.Cherry)
 skip.Visible = false
@@ -109,14 +108,14 @@ glow.Thickness = 6
 glow.Color = THEME.Colors.Sun
 glow.Parent = focus
 
-local finger = box(gui, 'Finger', Vector2.new(56, 56), SCREEN, Vector2.zero, 'ImageLabel') :: ImageLabel
+local finger = box(gui, 'Finger', Vector2.new(76, 76), SCREEN, Vector2.zero, 'ImageLabel') :: ImageLabel
 finger.AnchorPoint = Vector2.new(0.5, 1)
 finger.Image = ICONS.Hand
 finger.Rotation = 180
 finger.ScaleType = Enum.ScaleType.Fit
 finger.ZIndex = 21
 finger.Visible = false
-ratio(finger, Vector2.new(56, 56))
+ratio(finger, Vector2.new(76, 76))
 
 local TOUR = Vector2.new(440, 230)
 local tour = box(gui, 'Tour', TOUR, SCREEN, Vector2.zero)
@@ -131,6 +130,5 @@ local tourIcon = box(tour, 'Icon', Vector2.new(90, 90), TOUR, Vector2.new(20, 22
 tourIcon.ScaleType = Enum.ScaleType.Fit
 tourIcon.ZIndex = 12
 
-text(tour, 'Title', Vector2.new(300, 44), TOUR, Vector2.new(124, 26), 'NEW BUTTON!', 36).ZIndex = 12
-text(tour, 'Body', Vector2.new(300, 70), TOUR, Vector2.new(124, 74), '', 22).ZIndex = 12
+text(tour, 'Title', Vector2.new(300, 90), TOUR, Vector2.new(124, 34), 'NEW!', 64).ZIndex = 12
 button(tour, 'Next', Vector2.new(160, 52), TOUR, Vector2.new(TOUR.X / 2 - 80, 160), 'NEXT', THEME.Colors.Leaf).ZIndex = 12

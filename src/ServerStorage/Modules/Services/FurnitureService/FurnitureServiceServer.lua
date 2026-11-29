@@ -120,7 +120,7 @@ function FurnitureServiceServer:Init()
 		lastRequest[Player] = nil
 	end)
 
-	RPS.Remotes.FurnitureService.Place.OnServerEvent:Connect(function(Player, LotName: any, Id: any, X: any, Z: any, Rotation: any, Free: any)
+	RPS.Remotes.FurnitureService.Place.OnServerEvent:Connect(function(Player, LotName: any, Id: any, X: any, Z: any, Rotation: any, Free: any, Tint: any)
 		if not checkRequest(Player) or typeof(Id) ~= 'string' or not FRN_CONFIGS.Items[Id] or not FRN_UTILS.GetAsset(Id) then
 			return
 		end
@@ -170,6 +170,11 @@ function FurnitureServiceServer:Init()
 
 		if config.Hole then
 			furniture:SetAttribute('Hole', true)
+		end
+
+		if typeof(Tint) == 'Color3' then
+			furniture:SetAttribute('Tint', Tint)
+			BLD_UTILS.ApplyLook(furniture)
 		end
 
 		furniture.Parent = BLD_UTILS.GetFolder(lot, 'Furniture')
