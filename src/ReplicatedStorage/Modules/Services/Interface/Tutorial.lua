@@ -432,11 +432,30 @@ local function isNear(Part: BasePart): boolean
 	return root ~= nil and (root.Position - Part.Position).Magnitude < TUT_CONFIGS.NearBoard
 end
 
+local function scrollTo(Object: GuiObject?)
+	local list = Object and Object:FindFirstAncestorOfClass('ScrollingFrame')
+
+	if not Object or not list then
+		return
+	end
+
+	local top = Object.AbsolutePosition.Y - list.AbsolutePosition.Y
+	local bottom = top + Object.AbsoluteSize.Y
+
+	if top < 0 or bottom > list.AbsoluteWindowSize.Y then
+		list.CanvasPosition = Vector2.new(list.CanvasPosition.X, math.max(0, list.CanvasPosition.Y + bottom - list.AbsoluteWindowSize.Y + 10))
+	end
+end
+
 local function boardPlan(Lot: Instance, Tag: string): Plan
 	local focused = BRD_Client:GetFocused()
 
 	if focused then
-		return {Hint = Tag, Surface = findTagged(Tag, focused:FindFirstChild('Board'))}
+		local target = findTagged(Tag, focused:FindFirstChild('Board'))
+
+		scrollTo(target)
+
+		return {Hint = Tag, Surface = target}
 	end
 
 	local board = Lot:FindFirstChild('Board') :: BasePart?
@@ -501,14 +520,7 @@ local function makePlan(Step: number): Plan?
 			local items = catalogue:FindFirstChild('Items')
 			local bed = if items then items:FindFirstChild('Bed') :: GuiObject? else nil
 
-			if bed and items and items:IsA('ScrollingFrame') then
-				local top = bed.AbsolutePosition.Y - items.AbsolutePosition.Y
-				local bottom = top + bed.AbsoluteSize.Y
-
-				if top < 0 or bottom > items.AbsoluteWindowSize.Y then
-					items.CanvasPosition = Vector2.new(0, math.max(0, items.CanvasPosition.Y + top - 10))
-				end
-			end
+			scrollTo(bed)
 
 			return {Hint = 'Bed', Gui = bed}
 		end
