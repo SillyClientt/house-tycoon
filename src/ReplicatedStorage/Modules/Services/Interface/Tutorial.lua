@@ -170,8 +170,6 @@ local function applyLocks(Step: number)
 			setLocked(window, not done or touring)
 		end
 	end
-
-	pills.Enabled = done
 end
 
 local function getLot(): Instance?
@@ -906,6 +904,7 @@ function Tutorial:Init()
 	tools = buildBar:WaitForChild('Tools')
 	catalogue = hud:WaitForChild('Catalogue') :: GuiObject
 	pills = plrGui:WaitForChild('TopPills') :: ScreenGui
+	pills.Enabled = true
 
 	local skip = card:WaitForChild('Skip') :: TextButton
 
