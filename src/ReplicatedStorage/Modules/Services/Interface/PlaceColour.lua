@@ -130,12 +130,45 @@ function PlaceColour:Init()
 
 	show()
 
+	local hud = panel.Parent :: ScreenGui
+	local tools = plrGui:WaitForChild('HouseTools'):WaitForChild('Panel') :: GuiObject
+	local fit = panel:FindFirstChildOfClass('UIScale') or Instance.new('UIScale')
+
+	fit.Parent = panel
+
+	local function place()
+		if not panel.Visible then
+			return
+		end
+
+		local bottom = hud.AbsoluteSize.Y * 0.985
+
+		if tools.Visible then
+			bottom = tools.AbsolutePosition.Y - hud.AbsolutePosition.Y - 8
+		end
+
+		local full = panel.AbsoluteSize.Y / math.max(fit.Scale, 0.01)
+
+		local goal = math.clamp((bottom - 70) / math.max(full, 1), 0.5, 1)
+
+		panel:SetAttribute('Fit', goal)
+		fit.Scale = goal
+		panel.Position = UDim2.new(0.5, 0, 0, bottom)
+	end
+
+	for _, name in {'AbsolutePosition', 'AbsoluteSize', 'Visible'} do
+		tools:GetPropertyChangedSignal(name):Connect(place)
+	end
+
+	hud:GetPropertyChangedSignal('AbsoluteSize'):Connect(place)
+
 	FRN_CSignals.PlacingChanged:Connect(function(Id)
 		panel.Visible = Id ~= nil
 		picker.Visible = false
 		main.Visible = true
 
 		if Id then
+			place()
 			INT_UTILS.Pop(panel)
 		end
 	end)
