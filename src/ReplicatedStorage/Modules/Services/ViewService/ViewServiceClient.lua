@@ -319,6 +319,14 @@ local function hookPanel()
 
 	panel:GetPropertyChangedSignal('Visible'):Connect(placePanel)
 
+	for _, child in buildBar:GetChildren() do
+		if child:IsA('GuiObject') then
+			child:GetPropertyChangedSignal('Visible'):Connect(function()
+				task.defer(placePanel)
+			end)
+		end
+	end
+
 	local floors = panel:WaitForChild('Floors') :: Frame
 	local view = panel:WaitForChild('View') :: TextButton
 	local light = panel:WaitForChild('Light') :: TextButton

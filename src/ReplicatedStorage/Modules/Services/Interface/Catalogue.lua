@@ -35,6 +35,7 @@ local prices = filters:WaitForChild('Prices')
 local priceTemplate = prices:WaitForChild('Template') :: TextButton
 local sortBtn = filters:WaitForChild('Sort') :: TextButton
 local sortLabel = sortBtn:WaitForChild('Label') :: TextLabel
+local paintBtn = filters:WaitForChild('Paint') :: TextButton
 
 local EMPTY_JOBS = empty.Text
 local EMPTY_BOARD = 'NO JOBS YET! READ YOUR JOB BOARD AND PICK A CLIENT!'
@@ -310,6 +311,13 @@ function Catalogue:Init()
 	sortBtn.Activated:Connect(function()
 		currentSort = currentSort % #FRN_CONFIGS.Sorts + 1
 		showCategory(currentCategory)
+	end)
+
+	INT_UTILS.Bounce(paintBtn)
+
+	paintBtn.Activated:Connect(function()
+		setOpen(false)
+		BLD_CSignals.ToolSelected:Fire('Colour')
 	end)
 
 	searchBox:GetPropertyChangedSignal('Text'):Connect(function()

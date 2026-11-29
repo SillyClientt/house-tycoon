@@ -53,7 +53,7 @@ end
 local function hookGui()
 	local hud = plr:WaitForChild('PlayerGui'):WaitForChild('HUD')
 
-	pill = hud:WaitForChild('TopBar'):WaitForChild('EventPill') :: TextButton
+	pill = plr.PlayerGui:WaitForChild('TopPills'):WaitForChild('TopBar'):WaitForChild('EventPill') :: TextButton
 	icon = pill:WaitForChild('Art') :: ImageLabel
 	title = pill:WaitForChild('Title') :: TextLabel
 	timer = pill:WaitForChild('Timer') :: TextLabel

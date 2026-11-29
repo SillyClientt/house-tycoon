@@ -319,14 +319,12 @@ local function loadPlayer(Player: Player)
 	end)
 
 	local street = DAT_Server:get(Player, 'Street')
+	local plot = PLT_Server:GetPlot(Player)
 
-	if typeof(street) == 'table' and typeof(street.Lots) == 'table' and not PLT_Server:GetPlot(Player) then
-		for _, plot in WKS.Plots:GetChildren() do
-			if plot:IsA('Model') and not plot:GetAttribute('Owner') then
-				PLT_Server:Claim(Player, plot)
-				break
-			end
-		end
+	if plot then
+		restoreStreet(Player, plot)
+	elseif typeof(street) == 'table' and typeof(street.Lots) == 'table' and next(street.Lots) then
+		RPS.Remotes.InterfaceService.Notify:FireClient(Player, 'CLAIM A STREET AND YOUR HOUSES WILL MOVE IN!', Color3.fromRGB(255, 214, 64))
 	end
 end
 

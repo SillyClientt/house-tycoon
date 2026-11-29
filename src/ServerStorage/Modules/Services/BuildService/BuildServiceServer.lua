@@ -8,6 +8,7 @@ local WKS = game:GetService('Workspace')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
 local FRN_Server = require(SSG.Modules.Services.FurnitureService.FurnitureServiceServer)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
@@ -160,6 +161,7 @@ local function placeCells(Player: Player, Lot: Instance, Category: string, Id: s
 	end
 
 	pay(Player, cost, Category)
+	ANL_SSignals.Track:Fire(Player, if Category == 'Roofs' then 'RoofPlaced' else 'FloorPlaced', #valid, GRD_UTILS.GetRoot(Lot).Name)
 end
 
 local function watchTrims(Lot: Instance)
@@ -350,6 +352,7 @@ function BuildServiceService:Init()
 		end
 
 		pay(Player, cost, 'Walls')
+		ANL_SSignals.Track:Fire(Player, 'WallPlaced', #valid, GRD_UTILS.GetRoot(lot).Name)
 	end)
 
 	remotes.PlaceFloors.OnServerEvent:Connect(function(Player, LotName: any, Id: any, AX: any, AZ: any, BX: any, BZ: any, Mirror: any)
@@ -443,6 +446,7 @@ function BuildServiceService:Init()
 		local walls = BLD_UTILS.GetFolder(lot, 'Walls')
 
 		replaceOpening(Player, lot, Wall, Id, wallId, 'Openings')
+		ANL_SSignals.Track:Fire(Player, if BLD_CONFIGS.Openings[Id].Kind == 'Window' then 'WindowPlaced' else 'DoorPlaced', 1, GRD_UTILS.GetRoot(lot).Name)
 
 		local twin = twinKey and twinKey ~= Wall.Name and walls:FindFirstChild(twinKey)
 		local twinWallId = twin and BLD_UTILS.GetMaterialId(twin)

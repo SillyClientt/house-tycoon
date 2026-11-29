@@ -21,7 +21,7 @@ local stopBtn = controls:WaitForChild('Stop') :: TextButton
 local spinBtn = controls:WaitForChild('Spin') :: TextButton
 local viewBtn = controls:WaitForChild('View') :: TextButton
 local turnBtn = controls:WaitForChild('Turn') :: TextButton
-local giftBtn = hud:WaitForChild('TopBar'):WaitForChild('Gift') :: GuiObject
+local giftBtn = plrGui:WaitForChild('TopPills'):WaitForChild('TopBar'):WaitForChild('Gift') :: GuiObject
 local staffBtn = hud:WaitForChild('StaffMoney') :: GuiObject
 
 local building = false

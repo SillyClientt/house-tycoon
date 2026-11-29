@@ -274,6 +274,38 @@ local function planePoint(Lot: Model, Offset: number?): Vector3?
 	return ray.Origin + ray.Direction * ((height - ray.Origin.Y) / ray.Direction.Y)
 end
 
+local function getTrimRoof(Lot: Model, Trim: Instance, Position: Vector3): Instance?
+	if string.sub(Trim.Name, 1, 1) == 'P' then
+		return nil
+	end
+
+	local roofs = BLD_UTILS.GetFolder(Lot, 'Roofs')
+	local x, z = GRD_UTILS.ToCell(Lot, Position)
+	local roof = roofs:FindFirstChild(GRD_UTILS.CellKey(x, z))
+	local cell = Trim:GetAttribute('Cell')
+
+	if not roof and typeof(cell) == 'string' then
+		roof = roofs:FindFirstChild(cell)
+	end
+
+	if not roof then
+		local best = math.huge
+
+		for _, child in roofs:GetChildren() do
+			if child:IsA('BasePart') then
+				local offset = child.Position - Position
+				local distance = Vector2.new(offset.X, offset.Z).Magnitude
+
+				if distance < best and distance < PLT_CONFIGS.CellSize * 1.5 then
+					roof, best = child, distance
+				end
+			end
+		end
+	end
+
+	return roof
+end
+
 local function getHoveredItem(): (Instance?, string?, Model?, BasePart?)
 	local result = raycast(getBuildsFilter())
 	local current: Instance? = result and result.Instance
@@ -282,7 +314,17 @@ local function getHoveredItem(): (Instance?, string?, Model?, BasePart?)
 		local folder = current.Parent
 
 		if folder.Parent and folder.Parent.Name == 'Builds' then
-			return current, folder.Name, PLT_Client:GetLotOf(folder), result and result.Instance :: BasePart
+			local lot = PLT_Client:GetLotOf(folder)
+
+			if folder.Name == 'Trims' and lot and result then
+				local roof = getTrimRoof(lot, current, result.Position)
+
+				if roof then
+					return roof, 'Roofs', lot, roof :: BasePart
+				end
+			end
+
+			return current, folder.Name, lot, result and result.Instance :: BasePart
 		end
 
 		current = folder

@@ -6,9 +6,12 @@ local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 local DSS = game:GetService('DataStoreService')
 local WKS = game:GetService('Workspace')
+local GPS = game:GetService('GroupService')
+local HTP = game:GetService('HttpService')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PLT_SSignals = require(SSG.Modules.Services.PlotService.PlotServerSignals)
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
 local DLY_Server = require(SSG.Modules.Services.DailyService.DailyServiceServer)
@@ -17,12 +20,10 @@ local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
-local WHITE = Color3.new(1, 1, 1)
-
 local stores: {[string]: OrderedDataStore} = {}
 local names: {[number]: string} = {}
-local rows: {[string]: {TextLabel}} = {}
 local ready: {[Player]: boolean} = {}
+local lastGroupCheck: {[Player]: number} = {}
 
 local function today(): number
 	return math.floor(os.time() / 86400)
@@ -44,7 +45,7 @@ local function label(Parent: Instance, Props: {[string]: any}): TextLabel
 	new.BackgroundTransparency = 1
 	new.Font = Enum.Font.LuckiestGuy
 	new.TextScaled = true
-	new.TextColor3 = WHITE
+	new.TextColor3 = Color3.new(1, 1, 1)
 
 	for key, value in Props do
 		(new :: any)[key] = value
@@ -60,59 +61,33 @@ local function label(Parent: Instance, Props: {[string]: any}): TextLabel
 	return new
 end
 
-local function buildBoard(Config: {[string]: any})
-	local holder = WKS.Map:FindFirstChild('Leaderboards')
-	local model = holder and holder:FindFirstChild(Config.Id)
-	local screen = model and model:FindFirstChild('Screen') :: BasePart?
+local function getWeek(): number
+	return math.floor((os.time() - 4 * 86400) / 604800)
+end
 
-	if not screen then
-		return
+local function getStore(Name: string): OrderedDataStore?
+	if stores[Name] then
+		return stores[Name]
 	end
 
-	local old = screen:FindFirstChild('Board')
+	local ok, store = pcall(DSS.GetOrderedDataStore, DSS, Name)
 
-	if old then
-		old:Destroy()
+	if ok then
+		stores[Name] = store
+		return store
 	end
 
-	local gui = Instance.new('SurfaceGui')
-	gui.Name = 'Board'
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0
-	gui.Parent = screen
+	return nil
+end
 
-	local back = Instance.new('Frame')
-	back.Size = UDim2.fromScale(1, 1)
-	back.Parent = gui
-	INT_UTILS.Skin(back, THEME.Colors.Night, 40, 20)
-
-	local header = Instance.new('Frame')
-	header.Size = UDim2.new(1, -60, 0.16, 0)
-	header.Position = UDim2.new(0, 30, 0, 24)
-	header.ZIndex = 3
-	header.Parent = back
-	INT_UTILS.Skin(header, THEME.Colors[Config.Color], 30, 18)
-
-	local icon = INT_UTILS.Icon(header, Config.Icon, UDim2.fromScale(0.22, 1.5), UDim2.fromScale(-0.04, -0.25), -10)
-	icon.ZIndex = 6
-	label(header, {Text = Config.Name, Size = UDim2.new(0.76, 0, 0.7, 0), Position = UDim2.fromScale(0.2, 0.1), ZIndex = 6})
-
-	rows[Config.Id] = {}
-
-	for i = 1, SOC_CONFIGS.BoardSize do
-		local row = label(back, {
-			Text = '',
-			Size = UDim2.new(1, -80, 0.07, 0),
-			Position = UDim2.new(0, 40, 0.2 + (i - 1) * 0.078, 0),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = if i == 1 then Color3.fromRGB(255, 215, 80) elseif i == 2 then Color3.fromRGB(220, 225, 240) elseif i == 3 then Color3.fromRGB(240, 160, 100) else WHITE,
-			ZIndex = 4
-		})
-
-		table.insert(rows[Config.Id], row)
+local function getStoreName(Config: {[string]: any}, Period: string): string
+	if Period == 'Week' then
+		return Config.Store..' W'..getWeek()
+	elseif Period == 'Day' then
+		return Config.Store..' D'..today()
 	end
+
+	return Config.Store
 end
 
 local function getScore(Player: Player, Stat: string): number
@@ -121,47 +96,123 @@ local function getScore(Player: Player, Stat: string): number
 	return if typeof(value) == 'number' then math.floor(value) else 0
 end
 
+local function getBases(Player: Player): {[string]: any}
+	local bases = DAT_Server:get(Player, 'Boards')
+	local changed = false
+
+	if typeof(bases) ~= 'table' then
+		bases = {}
+		changed = true
+	end
+
+	for period, number in {Day = today(), Week = getWeek()} do
+		if bases[period] ~= number or typeof(bases[period..'Base']) ~= 'table' then
+			local base = {}
+
+			for _, config in SOC_CONFIGS.Boards do
+				base[config.Stat] = getScore(Player, config.Stat)
+			end
+
+			bases[period] = number
+			bases[period..'Base'] = base
+			changed = true
+		end
+	end
+
+	if changed then
+		DAT_Server:set(Player, 'Boards', bases, true)
+	end
+
+	return bases
+end
+
 local function submit(Player: Player)
 	if not ready[Player] or not DAT_Server:hasProfile(Player) then
 		return
 	end
 
 	local key = tostring(Player.UserId)
+	local bases = getBases(Player)
 
 	for _, config in SOC_CONFIGS.Boards do
-		local store = stores[config.Id]
-		local score = getScore(Player, config.Stat)
+		local total = getScore(Player, config.Stat)
 
-		if store and score > 0 then
-			task.spawn(pcall, store.SetAsync, store, key, score)
+		for _, period in SOC_CONFIGS.Periods do
+			local base = if period.Id == 'All' then 0 else (bases[period.Id..'Base'][config.Stat] or total)
+			local score = total - base
+			local store = getStore(getStoreName(config, period.Id))
+
+			if store and score > 0 then
+				task.spawn(pcall, store.SetAsync, store, key, score)
+			end
 		end
 	end
 end
 
 local function refreshBoard(Config: {[string]: any})
-	local store = stores[Config.Id]
-	local list = rows[Config.Id]
+	local holder = WKS.Map:FindFirstChild('Leaderboards')
+	local model = holder and holder:FindFirstChild(Config.Id)
+	local screen = model and model:FindFirstChild('Screen')
 
-	if not store or not list then
+	if not screen then
 		return
 	end
 
-	local ok, pages = pcall(store.GetSortedAsync, store, false, SOC_CONFIGS.BoardSize)
+	for _, period in SOC_CONFIGS.Periods do
+		local store = getStore(getStoreName(Config, period.Id))
+
+		if not store then
+			continue
+		end
+
+		local ok, pages = pcall(store.GetSortedAsync, store, false, SOC_CONFIGS.BoardSize)
+
+		if not ok then
+			continue
+		end
+
+		local list = {}
+
+		for _, entry in pages:GetCurrentPage() do
+			table.insert(list, {getName(tonumber(entry.key) or 0), entry.value})
+		end
+
+		screen:SetAttribute(period.Id, HTP:JSONEncode(list))
+	end
+end
+
+local function inGroup(Player: Player, Fresh: boolean): boolean
+	if not Fresh then
+		local ok, member = pcall(Player.IsInGroup, Player, SOC_CONFIGS.GroupId)
+		return ok and member == true
+	end
+
+	local ok, groups = pcall(GPS.GetGroupsAsync, GPS, Player.UserId)
 
 	if not ok then
+		return false
+	end
+
+	for _, group in groups do
+		if group.Id == SOC_CONFIGS.GroupId then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function checkGroup(Player: Player, Fresh: boolean)
+	if not inGroup(Player, Fresh) then
 		return
 	end
 
-	local entries = pages:GetCurrentPage()
+	Player:SetAttribute('GroupMember', true)
 
-	for i, row in list do
-		local entry = entries[i]
-
-		if entry then
-			row.Text = '#'..i..'  '..string.upper(getName(tonumber(entry.key) or 0))..'  -  '..INT_UTILS.FormatNumber(entry.value)
-		else
-			row.Text = '#'..i..'  ...'
-		end
+	if DAT_Server:hasProfile(Player) and DAT_Server:get(Player, 'Group') ~= true then
+		DAT_Server:set(Player, 'Group', true, true)
+		ANL_SSignals.Track:Fire(Player, 'GroupJoined')
+		RPS.Remotes.InterfaceService.Celebrate:FireClient(Player, 'THANK YOU!', 'YOU NOW EARN +'..math.floor(SOC_CONFIGS.GroupBonus * 100)..'% DIRHAMS FROM EVERY HOUSE!')
 	end
 end
 
@@ -300,14 +351,15 @@ local function visit(Player: Player, TargetId: any)
 end
 
 function SocialServiceServer:Init()
-	for _, config in SOC_CONFIGS.Boards do
-		local ok, store = pcall(DSS.GetOrderedDataStore, DSS, config.Store)
+	local holder = WKS.Map:FindFirstChild('Leaderboards')
 
-		if ok then
-			stores[config.Id] = store
+	for _, model in if holder then holder:GetChildren() else {} do
+		local screen = model:FindFirstChild('Screen')
+		local old = screen and screen:FindFirstChild('Board')
+
+		if old then
+			old:Destroy()
 		end
-
-		buildBoard(config)
 	end
 
 	for _, plot in WKS.Plots:GetChildren() do
@@ -343,11 +395,21 @@ function SocialServiceServer:Init()
 
 	RPS.Remotes.SocialService.Visit.OnServerEvent:Connect(visit)
 
+	RPS.Remotes.SocialService.GroupCheck.OnServerEvent:Connect(function(Player)
+		if os.clock() - (lastGroupCheck[Player] or 0) < 3 then
+			return
+		end
+
+		lastGroupCheck[Player] = os.clock()
+		checkGroup(Player, true)
+	end)
+
 	local function added(Player: Player)
 		DAT_Server:waitForData(Player)
 
 		if Player.Parent == PLS then
 			ready[Player] = true
+			checkGroup(Player, false)
 		end
 	end
 
@@ -360,6 +422,7 @@ function SocialServiceServer:Init()
 	DAT_Server:addPlayerRemovingCallback(function(Player)
 		submit(Player)
 		ready[Player] = nil
+		lastGroupCheck[Player] = nil
 	end)
 
 	task.spawn(function()

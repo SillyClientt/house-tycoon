@@ -8,6 +8,7 @@ local WKS = game:GetService('Workspace')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PLT_SSignals = require(script.Parent.PlotServerSignals)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
@@ -204,6 +205,7 @@ function PlotServiceServer:UpgradeRoad(Player: Player, Plot: Model)
 
 	Plot:SetAttribute('RoadLevel', level + 1)
 	PlotServiceServer:Refresh(Plot)
+	ANL_SSignals.Track:Fire(Player, 'RoadUpgraded', level + 1)
 
 	notify(Player, 'NEW ROAD! MORE HOUSES TO BUILD!', colors.Good, 'ClaimReward')
 end
@@ -224,6 +226,7 @@ function PlotServiceServer:UpgradeLot(Player: Player, Lot: Instance)
 
 	Lot:SetAttribute('Level', level + 1)
 	PlotServiceServer:Refresh(plot)
+	ANL_SSignals.Track:Fire(Player, 'LotUpgraded', level + 1)
 
 	notify(Player, 'YOUR YARD GOT BIGGER!', colors.Good, 'ClaimReward')
 end

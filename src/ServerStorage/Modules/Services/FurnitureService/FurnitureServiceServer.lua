@@ -7,6 +7,7 @@ local SSG = game:GetService('ServerStorage')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local FRN_UTILS = require(RPS.Modules.Utils.FurnitureUtils)
@@ -182,6 +183,7 @@ function FurnitureServiceServer:Init()
 		end
 
 		ECN_SSignals.Deduct:Fire(Player, {Dirhams = config.Cost, Reputation = nil, Prestige = nil, Transaction = Enum.AnalyticsEconomyTransactionType.Gameplay}, 'Furniture')
+		ANL_SSignals.Track:Fire(Player, 'FurniturePlaced', 1, GRD_UTILS.GetRoot(lot).Name)
 	end)
 end
 

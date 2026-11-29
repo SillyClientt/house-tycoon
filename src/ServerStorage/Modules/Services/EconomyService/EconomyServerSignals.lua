@@ -7,12 +7,12 @@ export type Payment = {
 	Dirhams: number?,
 	Reputation: number?,
 	Prestige: number?,
-	Transaction: Enum.AnalyticsEconomyTransactionType,
+	Transaction: Enum.AnalyticsEconomyTransactionType?,
 }
 
 local EconomyServerSignals = {
-	Reward = Signal() :: Signal.Signal<Player, Payment, string>,
-	Deduct = Signal() :: Signal.Signal<Player, Payment, string>,
+	Reward = Signal() :: Signal.Signal<Player, Payment, string?>,
+	Deduct = Signal() :: Signal.Signal<Player, Payment, string?>,
 }
 
 return EconomyServerSignals

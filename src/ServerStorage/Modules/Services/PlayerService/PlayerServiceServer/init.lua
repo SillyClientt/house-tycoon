@@ -14,7 +14,7 @@ local testing = RNS:IsStudio() and WKS:GetAttribute('Testing') == true
 function PlayerServiceServer:Init()
 	DAT_Server:init({
 		template = DEFAULT_DATA,
-		profileStoreIndex = 'Housing v2',
+		profileStoreIndex = 'Public v0',
 		resetData = if RNS:IsStudio() and WKS:GetAttribute('ResetData') == true then true else nil,
 		useMock = if testing then true else nil,
 	})
@@ -25,9 +25,23 @@ function PlayerServiceServer:Init()
 
 	PLS.PlayerAdded:Connect(load)
 
-	for _, Player in PLS:GetPlayers() do
-		task.spawn(load, Player)
+	for _, player in PLS:GetPlayers() do
+		task.spawn(load, player)
 	end
+
+	task.spawn(function()
+		while true do
+			local waited = task.wait(1)
+
+			for _, player in PLS:GetPlayers() do
+				if DAT_Server:hasProfile(player) then
+					DAT_Server:update(player, 'TotalTimePlayed', function(Old: number?)
+						return (Old or 0) + waited
+					end)
+				end
+			end
+		end
+	end)
 end
 
 return PlayerServiceServer

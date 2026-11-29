@@ -8,8 +8,10 @@ local SSG = game:GetService('ServerStorage')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local HSE_Server = require(SSG.Modules.Services.HouseService.HouseServiceServer)
 local STR_CONFIGS = require(RPS.Modules.Configs.StoreConfigs)
+local SOC_CONFIGS = require(RPS.Modules.Configs.SocialConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
 local MAX_RECEIPTS = 200
@@ -36,6 +38,10 @@ local function refreshMultiplier(Player: Player)
 
 	if Player.MembershipType == Enum.MembershipType.Premium then
 		multiplier += STR_CONFIGS.PremiumBonus
+	end
+
+	if Player:GetAttribute('GroupMember') == true then
+		multiplier += SOC_CONFIGS.GroupBonus
 	end
 
 	Player:SetAttribute('CashMultiplier', multiplier)
@@ -190,6 +196,7 @@ local function processReceipt(Info: {[string]: any}): Enum.ProductPurchaseDecisi
 
 	DAT_Server:set(player, {'Receipts', Info.PurchaseId}, os.time(), true)
 	trimReceipts(player)
+	ANL_SSignals.Track:Fire(player, 'PurchaseDone', Info.CurrencySpent or 1, config.Id)
 
 	pcall(function()
 		DAT_Server:getProfile(player):Save()
@@ -267,10 +274,15 @@ function StoreServiceServer:Init()
 		if Purchased and config then
 			unlockPass(Player, config.Id, true)
 			celebrate(Player, 'PASS UNLOCKED!', config.Name)
+			ANL_SSignals.Track:Fire(Player, 'PurchaseDone', 1, config.Id)
 		end
 	end)
 
 	local function added(Player: Player)
+		Player:GetAttributeChangedSignal('GroupMember'):Connect(function()
+			refreshMultiplier(Player)
+		end)
+
 		Player.CharacterAdded:Connect(function(Character)
 			if Player:GetAttribute('PassVIP') == true then
 				tagVip(Character)

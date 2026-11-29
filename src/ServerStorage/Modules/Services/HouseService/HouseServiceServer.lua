@@ -9,6 +9,7 @@ local WKS = game:GetService('Workspace')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PLT_SSignals = require(SSG.Modules.Services.PlotService.PlotServerSignals)
 local HSE_SSignals = require(script.Parent.HouseServerSignals)
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
@@ -563,6 +564,7 @@ function HouseServiceServer:Accept(Player: Player, Lot: Instance, Index: number)
 	end
 
 	HouseServiceServer:Refresh(Lot)
+	ANL_SSignals.Track:Fire(Player, 'JobTaken', 1, Lot.Name)
 
 	if Index == 0 then
 		notify(Player, 'FREE BUILD! MAKE ANYTHING YOU WANT!', true)
@@ -630,6 +632,7 @@ function HouseServiceServer:Refresh(Lot: Instance)
 
 	if complete and Lot:GetAttribute('Complete') ~= true and owner then
 		RPS.Remotes.InterfaceService.Celebrate:FireClient(owner, 'HOUSE DONE!', 'GO TO THE BOARD TO SELL OR RENT IT!')
+		ANL_SSignals.Track:Fire(owner, 'HouseFinished', 1, Lot.Name)
 	end
 
 	Lot:SetAttribute('Complete', complete)
@@ -671,6 +674,8 @@ function HouseServiceServer:Sell(Player: Player, Lot: Instance)
 	clearBuilds(Lot)
 	local paid = reward(Player, value, 'Sell')
 	addHouse(Player)
+	ANL_SSignals.Track:Fire(Player, 'HouseSold', paid, Lot.Name)
+	ANL_SSignals.Track:Fire(Player, 'HouseCashedIn', 1, Lot.Name)
 
 	RPS.Remotes.InterfaceService.Celebrate:FireClient(Player, 'SOLD! '..string.rep('\u{2B50}', stars), 'SCORE '..score..'/100  +'..INT_UTILS.FormatNumber(paid)..' DIRHAMS FROM '..string.upper(tostring(client)))
 
@@ -701,6 +706,8 @@ function HouseServiceServer:StartRent(Player: Player, Lot: Instance)
 	HouseServiceServer:Refresh(Lot)
 	complete(Player, Lot)
 	addHouse(Player)
+	ANL_SSignals.Track:Fire(Player, 'HouseRented', Lot:GetAttribute('Rent') or 0, Lot.Name)
+	ANL_SSignals.Track:Fire(Player, 'HouseCashedIn', 1, Lot.Name)
 
 	RPS.Remotes.InterfaceService.Celebrate:FireClient(Player, 'MOVED IN!', 'THE '..string.upper(family)..' FAMILY LOVES IT!')
 end

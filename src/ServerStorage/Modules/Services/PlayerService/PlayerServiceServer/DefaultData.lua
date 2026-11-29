@@ -19,7 +19,11 @@ local data = {
 	Liked = {},
 	Likes = 0,
 	Earned = 0,
-	Settings = {}
+	Settings = {},
+	Onboarding = 0,
+	Tutorial = 0,
+	Group = false,
+	Boards = {}
 }
 
 return data

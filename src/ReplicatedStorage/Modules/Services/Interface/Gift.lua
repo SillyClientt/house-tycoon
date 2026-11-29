@@ -15,7 +15,7 @@ local plr = PLS.LocalPlayer :: Player
 local plrGui = plr.PlayerGui
 
 local hud = plrGui:WaitForChild('HUD')
-local giftBtn = hud:WaitForChild('TopBar'):WaitForChild('Gift') :: TextButton
+local giftBtn = plrGui:WaitForChild('TopPills'):WaitForChild('TopBar'):WaitForChild('Gift') :: TextButton
 local icon = giftBtn:WaitForChild('Icon') :: GuiObject
 local timer = giftBtn:WaitForChild('Timer') :: TextLabel
 

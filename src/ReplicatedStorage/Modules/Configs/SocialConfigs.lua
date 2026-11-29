@@ -7,7 +7,15 @@ SocialConfigs.Boards = {
 	{Id = 'Likes', Name = 'MOST LIKED STREETS', Store = 'TopLikes v1', Stat = 'Likes', Color = 'Berry', Icon = 'Star'}
 }
 
+SocialConfigs.Periods = {
+	{Id = 'All', Name = 'ALL TIME'},
+	{Id = 'Week', Name = 'WEEKLY'},
+	{Id = 'Day', Name = 'TODAY'}
+}
+
 SocialConfigs.BoardSize = 10
+SocialConfigs.GroupId = 348279
+SocialConfigs.GroupBonus = 0.1
 SocialConfigs.RefreshEvery = 120
 SocialConfigs.LikeReward = 150
 SocialConfigs.LikeOwnerReward = 300

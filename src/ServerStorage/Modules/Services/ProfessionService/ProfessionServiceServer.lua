@@ -5,6 +5,7 @@ local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
 local HSE_SSignals = require(SSG.Modules.Services.HouseService.HouseServerSignals)
+local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local PRO_UTILS = require(RPS.Modules.Utils.ProfessionUtils)
@@ -49,6 +50,8 @@ function ProfessionServiceServer:AddXP(Player: Player, TypeId: string, Amount: n
 	RPS.Remotes.InterfaceService.Notify:FireClient(Player, '+'..Amount..' '..string.upper(track.Name)..' XP', track.Color)
 
 	if after > before then
+		ANL_SSignals.Track:Fire(Player, 'CareerLevel', after, track.Id)
+
 		local unlocks = countUnlocks(track.Id, after)
 		local perk = ''
 

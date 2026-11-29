@@ -43,6 +43,7 @@ function StoreServiceClient:PromptPass(Id: string)
 		if config.Id == Id then
 			if config.PassId > 0 then
 				MPS:PromptGamePassPurchase(plr, config.PassId)
+				RPS.Remotes.AnalyticsService.Track:FireServer('PurchasePrompted')
 			else
 				INT_CSignals.Notify:Fire('THIS PASS IS COMING SOON!', Color3.fromRGB(255, 200, 80), 'Error')
 			end
@@ -57,6 +58,7 @@ local function buy(Config: {[string]: any}, IsPass: boolean)
 		StoreServiceClient:PromptPass(Config.Id)
 	elseif Config.ProductId > 0 then
 		MPS:PromptProductPurchase(plr, Config.ProductId)
+		RPS.Remotes.AnalyticsService.Track:FireServer('PurchasePrompted')
 	else
 		INT_CSignals.Notify:Fire('COMING SOON!', Color3.fromRGB(255, 200, 80), 'Error')
 	end
