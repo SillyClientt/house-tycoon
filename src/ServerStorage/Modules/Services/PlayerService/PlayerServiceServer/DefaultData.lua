@@ -1,30 +1,25 @@
 --!strict
 local RPS = game:GetService('ReplicatedStorage')
 
-local HSE_UTILS = require(RPS.Modules.Utils.HouseUtils)
-local LND_CONFIGS = require(RPS.Modules.Configs.LandConfigs)
-local DAT_TYPES = require(RPS.Modules.Types.DataTypes)
-
-local data: DAT_TYPES.PlayerData = {
-	Cash = 5000,
-	Parcels = {
-		[LND_CONFIGS.StartParcel] = true,
-	},
-	Levels = 1,
-
-	Land = HSE_UTILS.NewLand(),
-	Rentals = {},
-	UnlockedItems = {},
-	Purchases = {},
-
-	Stats = {
-		HousesSold = 0,
-		HousesRented = 0,
-		TotalEarned = 0,
-		DirtCleaned = 0,
-	},
-
-	LastOnline = 0,
+local data = {
+	Dirhams = 500,
+	Furniture = {},
+	LastLogin = 0,
+	TotalTimePlayed = 0,
+	Houses = 0,
+	Career = {},
+	Prizes = {},
+	Street = {},
+	Passes = {},
+	Receipts = {},
+	Store = {},
+	Daily = {},
+	Gifts = {},
+	Quests = {},
+	Liked = {},
+	Likes = 0,
+	Earned = 0,
+	Settings = {}
 }
 
 return data

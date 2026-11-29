@@ -3,233 +3,235 @@ local GridUtils = {}
 
 local RPS = game:GetService('ReplicatedStorage')
 
-local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
-local LND_CONFIGS = require(RPS.Modules.Configs.LandConfigs)
+local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 
-export type Axis = 'X' | 'Z'
+local CELL = PLT_CONFIGS.CellSize
+local HALF = PLT_CONFIGS.CellSize * PLT_CONFIGS.MaxCells / 2
 
---[[
-	The build grid covers the whole land and starts at its -X/-Z corner.
+export type Bounds = {X0: number, X1: number, Z0: number, Z1: number}
 
-	cell        "x_z"        - the square between points (x, z) and (x + 1, z + 1)
-	point                    - a grid corner, used by walls
-	edge        "X_x_z"      - wall from point (x, z) to (x + 1, z)
-	            "Z_x_z"      - wall from point (x, z) to (x, z + 1)
-	level cell  "level|x_z"  - a cell on a given floor
-	parcel      "px_pz"      - ParcelCells x ParcelCells cells of land
-]]
+function GridUtils.GetRoot(Lot: Instance): Instance
+	if Lot:GetAttribute('Story') and Lot.Parent then
+		return Lot.Parent
+	end
 
--- cells per side of a whole land
-GridUtils.LandCells = LND_CONFIGS.ParcelGrid * LND_CONFIGS.ParcelCells
-
--- studs per side of a whole land
-GridUtils.LandStuds = GridUtils.LandCells * BLD_CONFIGS.CellSize
-
--- get the world position of the grid corner (top of the land part)
-function GridUtils.GetOrigin(Land: BasePart): Vector3
-	return Land.Position - Vector3.new(Land.Size.X / 2, -Land.Size.Y / 2, Land.Size.Z / 2)
+	return Lot
 end
 
--- height of a floor above the land (level 1 = 0)
-function GridUtils.LevelHeight(Level: number): number
-	return (Level - 1) * BLD_CONFIGS.WallHeight
+function GridUtils.GetStory(Lot: Instance): number
+	return Lot:GetAttribute('Story') or 1
 end
 
--- data key for a floor ("L1", "L2", ...)
-function GridUtils.LevelKey(Level: number): string
-	return `L{Level}`
+function GridUtils.GetLotKey(Lot: Instance): string
+	local story = GridUtils.GetStory(Lot)
+
+	if story > 1 then
+		return GridUtils.GetRoot(Lot).Name..'/'..story
+	end
+
+	return Lot.Name
 end
 
--- cell keys
+function GridUtils.GetBounds(Lot: Instance): Bounds
+	local level = GridUtils.GetRoot(Lot):GetAttribute('Level') or 1
+	local cells = PLT_CONFIGS.Lots[level].Cells
+	local x0 = (PLT_CONFIGS.MaxCells - cells) / 2
+
+	return {X0 = x0, X1 = x0 + cells, Z0 = 0, Z1 = cells}
+end
+
+function GridUtils.GetArea(Lot: Instance): BasePart
+	return Lot:FindFirstChild('Area') :: BasePart
+end
+
+function GridUtils.ToLocal(Lot: Instance, Position: Vector3): Vector3
+	return GridUtils.GetArea(Lot).CFrame:PointToObjectSpace(Position)
+end
+
+function GridUtils.ToGrid(Lot: Instance, Position: Vector3): (number, number)
+	local pos = GridUtils.ToLocal(Lot, Position)
+
+	return (pos.X + HALF) / CELL, (pos.Z + HALF) / CELL
+end
+
+function GridUtils.ToPoint(Lot: Instance, Position: Vector3): (number, number)
+	local gx, gz = GridUtils.ToGrid(Lot, Position)
+
+	return math.floor(gx + 0.5), math.floor(gz + 0.5)
+end
+
+function GridUtils.ToCell(Lot: Instance, Position: Vector3): (number, number)
+	local gx, gz = GridUtils.ToGrid(Lot, Position)
+
+	return math.floor(gx), math.floor(gz)
+end
+
+function GridUtils.ToWorld(Lot: Instance, LocalPosition: Vector3): CFrame
+	return GridUtils.GetArea(Lot).CFrame * CFrame.new(LocalPosition)
+end
+
+function GridUtils.EdgeKey(Dir: string, X: number, Z: number): string
+	return Dir..'_'..X..'_'..Z
+end
+
+function GridUtils.ParseEdgeKey(Key: string): (string?, number, number)
+	local dir, x, z = string.match(Key, '^([HV])_(%-?%d+)_(%-?%d+)$')
+
+	if not dir then
+		return nil, 0, 0
+	end
+
+	return dir, tonumber(x) :: number, tonumber(z) :: number
+end
+
 function GridUtils.CellKey(X: number, Z: number): string
-	return `{X}_{Z}`
+	return X..'_'..Z
 end
 
-function GridUtils.ParseCellKey(Key: string): (number, number)
-	local parts = string.split(Key, '_')
+function GridUtils.ParseCellKey(Key: string): (number?, number)
+	local x, z = string.match(Key, '^(%-?%d+)_(%-?%d+)$')
 
-	return tonumber(parts[1]) or 0, tonumber(parts[2]) or 0
-end
-
--- level cell keys ("2|4_7")
-function GridUtils.LevelCell(Level: number, Key: string): string
-	return `{Level}|{Key}`
-end
-
-function GridUtils.ParseLevelCell(Key: string): (number, string)
-	local parts = string.split(Key, '|')
-
-	return tonumber(parts[1]) or 1, parts[2] or ''
-end
-
--- edge keys
-function GridUtils.EdgeKey(Axis: Axis, X: number, Z: number): string
-	return `{Axis}_{X}_{Z}`
-end
-
-function GridUtils.ParseEdgeKey(Key: string): (Axis, number, number)
-	local parts = string.split(Key, '_')
-	local axis: Axis = if parts[1] == 'Z' then 'Z' else 'X'
-
-	return axis, tonumber(parts[2]) or 0, tonumber(parts[3]) or 0
-end
-
--- check keys are real and inside the land
-function GridUtils.IsCellInside(Key: string): boolean
-	local parts = string.split(Key, '_')
-	local x, z = tonumber(parts[1]), tonumber(parts[2])
-	local size = GridUtils.LandCells
-
-	if #parts ~= 2 or not x or not z then
-		return false
+	if not x then
+		return nil, 0
 	end
 
-	return x % 1 == 0 and z % 1 == 0 and x >= 0 and z >= 0 and x < size and z < size
+	return tonumber(x) :: number, tonumber(z) :: number
 end
 
-function GridUtils.IsEdgeInside(Key: string): boolean
-	local parts = string.split(Key, '_')
-	local x, z = tonumber(parts[2]), tonumber(parts[3])
-	local size = GridUtils.LandCells
-
-	if #parts ~= 3 or not x or not z or x % 1 ~= 0 or z % 1 ~= 0 then
-		return false
+function GridUtils.EdgeInBounds(Dir: string, X: number, Z: number, Bounds: Bounds): boolean
+	if Dir == 'H' then
+		return X >= Bounds.X0 and X < Bounds.X1 and Z >= Bounds.Z0 and Z <= Bounds.Z1
 	end
 
-	if parts[1] == 'X' then
-		return x >= 0 and x < size and z >= 0 and z <= size
-	elseif parts[1] == 'Z' then
-		return x >= 0 and x <= size and z >= 0 and z < size
+	return X >= Bounds.X0 and X <= Bounds.X1 and Z >= Bounds.Z0 and Z < Bounds.Z1
+end
+
+function GridUtils.GetCellOf(X: number, Z: number): (number, number)
+	return math.floor((X + HALF) / CELL), math.floor((Z + HALF) / CELL)
+end
+
+function GridUtils.GetCellRect(Key: string): {MinX: number, MaxX: number, MinZ: number, MaxZ: number}?
+	local x, z = GridUtils.ParseCellKey(Key)
+
+	if not x then
+		return nil
 	end
 
-	return false
+	return {MinX = x * CELL - HALF, MaxX = (x + 1) * CELL - HALF, MinZ = z * CELL - HALF, MaxZ = (z + 1) * CELL - HALF}
 end
 
--- the two cells on each side of an edge (either may be outside the land)
-function GridUtils.EdgeCells(Key: string): (string, string)
-	local axis, x, z = GridUtils.ParseEdgeKey(Key)
+function GridUtils.CellInBounds(X: number, Z: number, Bounds: Bounds): boolean
+	return X >= Bounds.X0 and X < Bounds.X1 and Z >= Bounds.Z0 and Z < Bounds.Z1
+end
 
-	if axis == 'X' then
-		return GridUtils.CellKey(x, z - 1), GridUtils.CellKey(x, z)
+function GridUtils.GetEdgeCFrame(Lot: Instance, Dir: string, X: number, Z: number, Height: number): CFrame
+	local cx = Dir == 'H' and X + 0.5 or X
+	local cz = Dir == 'V' and Z + 0.5 or Z
+	local cf = GridUtils.ToWorld(Lot, Vector3.new(cx * CELL - HALF, Height / 2, cz * CELL - HALF))
+
+	if Dir == 'V' then
+		return cf * CFrame.Angles(0, math.rad(90), 0)
 	end
 
-	return GridUtils.CellKey(x - 1, z), GridUtils.CellKey(x, z)
+	return cf
 end
 
--- the four edges around a cell
-function GridUtils.CellEdges(X: number, Z: number): {string}
-	return {
-		GridUtils.EdgeKey('X', X, Z),
-		GridUtils.EdgeKey('X', X, Z + 1),
-		GridUtils.EdgeKey('Z', X, Z),
-		GridUtils.EdgeKey('Z', X + 1, Z),
-	}
+function GridUtils.GetCellCFrame(Lot: Instance, X: number, Z: number, Height: number): CFrame
+	return GridUtils.ToWorld(Lot, Vector3.new((X + 0.5) * CELL - HALF, Height / 2, (Z + 0.5) * CELL - HALF))
 end
 
--- get every edge on a straight line between two points
-function GridUtils.EdgesBetween(AX: number, AZ: number, BX: number, BZ: number): {string}
+function GridUtils.GetEdgeRect(Key: string, Thickness: number): {MinX: number, MaxX: number, MinZ: number, MaxZ: number}?
+	local dir, x, z = GridUtils.ParseEdgeKey(Key)
+
+	if not dir then
+		return nil
+	end
+
+	local px = x * CELL - HALF
+	local pz = z * CELL - HALF
+	local half = Thickness / 2
+
+	if dir == 'H' then
+		return {MinX = px, MaxX = px + CELL, MinZ = pz - half, MaxZ = pz + half}
+	end
+
+	return {MinX = px - half, MaxX = px + half, MinZ = pz, MaxZ = pz + CELL}
+end
+
+function GridUtils.GetLineEdges(AX: number, AZ: number, BX: number, BZ: number, Bounds: Bounds): {string}
 	local edges = {}
 
-	if AZ == BZ and AX ~= BX then
+	if math.abs(BX - AX) >= math.abs(BZ - AZ) then
 		for x = math.min(AX, BX), math.max(AX, BX) - 1 do
-			table.insert(edges, GridUtils.EdgeKey('X', x, AZ))
+			if GridUtils.EdgeInBounds('H', x, AZ, Bounds) then
+				table.insert(edges, GridUtils.EdgeKey('H', x, AZ))
+			end
 		end
-	elseif AX == BX and AZ ~= BZ then
+	else
 		for z = math.min(AZ, BZ), math.max(AZ, BZ) - 1 do
-			table.insert(edges, GridUtils.EdgeKey('Z', AX, z))
+			if GridUtils.EdgeInBounds('V', AX, z, Bounds) then
+				table.insert(edges, GridUtils.EdgeKey('V', AX, z))
+			end
 		end
 	end
 
 	return edges
 end
 
--- get every cell in the rectangle between two cells
-function GridUtils.CellsBetween(AX: number, AZ: number, BX: number, BZ: number): {string}
+function GridUtils.GetRectCells(AX: number, AZ: number, BX: number, BZ: number, Bounds: Bounds): {string}
 	local cells = {}
 
 	for x = math.min(AX, BX), math.max(AX, BX) do
 		for z = math.min(AZ, BZ), math.max(AZ, BZ) do
-			table.insert(cells, GridUtils.CellKey(x, z))
+			if GridUtils.CellInBounds(x, z, Bounds) then
+				table.insert(cells, GridUtils.CellKey(x, z))
+			end
 		end
 	end
 
 	return cells
 end
 
--- get the edges touching a point (used for corner posts)
-function GridUtils.EdgesAtPoint(X: number, Z: number): {string}
-	return {
-		GridUtils.EdgeKey('X', X - 1, Z),
-		GridUtils.EdgeKey('X', X, Z),
-		GridUtils.EdgeKey('Z', X, Z - 1),
-		GridUtils.EdgeKey('Z', X, Z),
-	}
-end
-
--- get the two end points of an edge
-function GridUtils.EdgePoints(Key: string): (number, number, number, number)
-	local axis, x, z = GridUtils.ParseEdgeKey(Key)
-
-	if axis == 'X' then
-		return x, z, x + 1, z
+function GridUtils.FindRoom(HasWall: (Key: string) -> boolean, StartX: number, StartZ: number, Bounds: Bounds): {string}?
+	if not GridUtils.CellInBounds(StartX, StartZ, Bounds) then
+		return nil
 	end
 
-	return x, z, x, z + 1
-end
+	local seen = {[GridUtils.CellKey(StartX, StartZ)] = true}
+	local queue = {{StartX, StartZ}}
+	local cells = {}
 
--- parcel holding a cell
-function GridUtils.CellParcel(Key: string): string
-	local x, z = GridUtils.ParseCellKey(Key)
-	local size = LND_CONFIGS.ParcelCells
+	while #queue > 0 do
+		local cell = table.remove(queue) :: {number}
+		local x, z = cell[1], cell[2]
 
-	return GridUtils.CellKey(math.floor(x / size), math.floor(z / size))
-end
+		table.insert(cells, GridUtils.CellKey(x, z))
 
--- world positions
-function GridUtils.PointToWorld(Origin: Vector3, X: number, Z: number, Level: number?): Vector3
-	local size = BLD_CONFIGS.CellSize
+		local steps = {
+			{x + 1, z, GridUtils.EdgeKey('V', x + 1, z)},
+			{x - 1, z, GridUtils.EdgeKey('V', x, z)},
+			{x, z + 1, GridUtils.EdgeKey('H', x, z + 1)},
+			{x, z - 1, GridUtils.EdgeKey('H', x, z)}
+		}
 
-	return Origin + Vector3.new(X * size, GridUtils.LevelHeight(Level or 1), Z * size)
-end
+		for _, step in steps do
+			local nx, nz, edge = step[1] :: number, step[2] :: number, step[3] :: string
+			local key = GridUtils.CellKey(nx, nz)
 
-function GridUtils.CellToWorld(Origin: Vector3, X: number, Z: number, Level: number?): Vector3
-	local size = BLD_CONFIGS.CellSize
+			if HasWall(edge) or seen[key] then
+				continue
+			end
 
-	return Origin + Vector3.new((X + 0.5) * size, GridUtils.LevelHeight(Level or 1), (Z + 0.5) * size)
-end
+			if not GridUtils.CellInBounds(nx, nz, Bounds) then
+				return nil
+			end
 
--- plot-local studs (used by furniture) to world
-function GridUtils.LocalToWorld(Origin: Vector3, X: number, Z: number, Level: number?): Vector3
-	return Origin + Vector3.new(X, GridUtils.LevelHeight(Level or 1), Z)
-end
+			seen[key] = true
+			table.insert(queue, {nx, nz})
+		end
+	end
 
-function GridUtils.WorldToLocal(Origin: Vector3, Position: Vector3): (number, number)
-	local offset = Position - Origin
-
-	return offset.X, offset.Z
-end
-
--- nearest grid point to a world position
-function GridUtils.WorldToPoint(Origin: Vector3, Position: Vector3): (number, number)
-	local size = BLD_CONFIGS.CellSize
-	local x, z = GridUtils.WorldToLocal(Origin, Position)
-
-	return math.floor(x / size + 0.5), math.floor(z / size + 0.5)
-end
-
--- cell under a world position
-function GridUtils.WorldToCell(Origin: Vector3, Position: Vector3): (number, number)
-	local size = BLD_CONFIGS.CellSize
-	local x, z = GridUtils.WorldToLocal(Origin, Position)
-
-	return math.floor(x / size), math.floor(z / size)
-end
-
--- cell that holds a plot-local position
-function GridUtils.LocalToCell(X: number, Z: number): string
-	local size = BLD_CONFIGS.CellSize
-
-	return GridUtils.CellKey(math.floor(X / size), math.floor(Z / size))
+	return cells
 end
 
 return GridUtils

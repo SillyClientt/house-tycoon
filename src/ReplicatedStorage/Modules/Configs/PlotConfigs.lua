@@ -1,0 +1,37 @@
+--!strict
+local PlotConfigs = {}
+
+PlotConfigs.CellSize = 4
+PlotConfigs.MaxCells = 28
+PlotConfigs.MaxStories = 3
+
+PlotConfigs.Layout = {
+	SpawnSize = 64,
+	ConveyorLength = 72,
+	ConveyorWidth = 24,
+	BeltWidth = 10,
+	ConveyorSpeed = 30,
+	PlazaDepth = 28,
+	RoadWidth = 18,
+	SidewalkWidth = 5,
+	FrontYard = 12,
+	SegmentLength = 128
+}
+
+PlotConfigs.Roads = {
+	{Cost = 0},
+	{Cost = 1000},
+	{Cost = 3000},
+	{Cost = 7500},
+	{Cost = 15000}
+}
+
+PlotConfigs.Lots = {
+	{Cells = 12, Cost = 0},
+	{Cells = 16, Cost = 800},
+	{Cells = 20, Cost = 2500},
+	{Cells = 24, Cost = 6000},
+	{Cells = 28, Cost = 12000}
+}
+
+return PlotConfigs

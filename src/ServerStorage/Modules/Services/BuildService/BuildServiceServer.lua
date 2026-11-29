@@ -1,563 +1,515 @@
 --!strict
-local BuildServiceServer = {}
+local BuildServiceService = {}
 
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
+local WKS = game:GetService('Workspace')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
+local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
+local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
 local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
-local FUR_UTILS = require(RPS.Modules.Utils.FurnitureUtils)
-local HSE_UTILS = require(RPS.Modules.Utils.HouseUtils)
-local LND_UTILS = require(RPS.Modules.Utils.LandUtils)
-local DAT_TYPES = require(RPS.Modules.Types.DataTypes)
-local HSE_Server = require(SSG.Modules.Services.HouseService.HouseServiceServer)
-local ECN_Server = require(SSG.Modules.Services.EconomyService.EconomyServiceServer)
-local ATC_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
-
-local BLD_HISTORY = require(script.Parent.BuildHistory)
 
 local remotes = RPS.Remotes.BuildService
 
-local REQUEST_COOLDOWN = 0.1
-local MAX_WALLS_PER_LEVEL = 2500
-local RED = Color3.fromRGB(235, 80, 80)
-
 local lastRequest: {[Player]: number} = {}
 
--- send a message to the player
-local function notify(Player: Player, Text: string)
-	RPS.Remotes.InterfaceService.Notify:FireClient(Player, Text, RED)
-end
-
--- check request (rate limit + land loaded)
 local function checkRequest(Player: Player): boolean
 	local now = os.clock()
 
-	if now - (lastRequest[Player] or 0) < REQUEST_COOLDOWN then
+	if now - (lastRequest[Player] or 0) < 0.08 then
 		return false
 	end
 
 	lastRequest[Player] = now
-
-	return HSE_Server:IsReady(Player)
+	return true
 end
 
--- check a value is a whole number
-local function isInteger(Value: any): boolean
-	return typeof(Value) == 'number' and Value == Value and Value % 1 == 0 and math.abs(Value) < 10000
+local function isGridNumber(Number: any): boolean
+	return typeof(Number) == 'number' and Number == math.floor(Number) and Number >= -1 and Number <= PLT_CONFIGS.MaxCells + 1
 end
 
--- check a floor number is unlocked
-local function isLevelUnlocked(Player: Player, Level: any): boolean
-	return isInteger(Level) and Level >= 1 and Level <= DAT_Server:get(Player, 'Levels')
-end
-
--- count the keys in a table
-local function count(Dictionary: {[string]: any}): number
-	local total = 0
-
-	for _ in Dictionary do
-		total += 1
-	end
-
-	return total
-end
-
--- data path of a wall or floor
-local function piecePath(Kind: 'Wall' | 'Floor', Level: number, Key: string): {string}
-	return {'Land', 'Levels', GRD_UTILS.LevelKey(Level), if Kind == 'Wall' then 'Walls' else 'Floors', Key}
-end
-
--- write a wall / floor / furniture value and redraw it
-local function applyChange(Player: Player, Change: BLD_HISTORY.Change, Value: any)
-	if Change.Kind == 'Furniture' then
-		DAT_Server:set(Player, {'Land', 'Furniture', Change.Key}, if Value then table.clone(Value) else nil)
-		HSE_Server:RenderFurniture(Player, Change.Key)
-	elseif Change.Kind == 'Wall' then
-		DAT_Server:set(Player, piecePath('Wall', Change.Level, Change.Key), if Value then table.clone(Value) else nil)
-		HSE_Server:RenderWall(Player, Change.Level, Change.Key)
+local function notify(Player: Player, Message: string, Good: boolean)
+	if Good then
+		RPS.Remotes.InterfaceService.Notify:FireClient(Player, Message, Color3.fromRGB(90, 255, 120))
 	else
-		DAT_Server:set(Player, piecePath('Floor', Change.Level, Change.Key), Value)
-		HSE_Server:RenderFloor(Player, Change.Level, Change.Key)
+		RPS.Remotes.InterfaceService.Notify:FireClient(Player, Message, Color3.fromRGB(255, 90, 90), 'Error')
 	end
 end
 
--- pay for a list of changes, apply them and remember them for undo
-local function commit(Player: Player, Changes: {BLD_HISTORY.Change}, Cost: number, Refund: number, Tag: string): boolean
-	if #Changes == 0 then
+local function canAfford(Player: Player, Cost: number): boolean
+	if DAT_Server:get(Player, 'Dirhams') < Cost then
+		notify(Player, 'NOT ENOUGH DIRHAMS!', false)
 		return false
 	end
-
-	if not ECN_Server:TryDeduct(Player, Cost, Tag) then
-		return false
-	end
-
-	if Refund > 0 then
-		ECN_Server:Reward(Player, {Cash = Refund}, 'Refund')
-	end
-
-	for _, change in Changes do
-		applyChange(Player, change, change.After)
-	end
-
-	BLD_HISTORY.Record(Player, Changes, Cost - Refund)
 
 	return true
 end
 
--- check a wall line can be built on (owned, not locked, supported upstairs)
-local function checkEdge(Player: Player, Land: DAT_TYPES.LandData, Parcels: {[string]: boolean}, Level: number, Edge: string): string?
-	if not LND_UTILS.IsEdgeOwned(Parcels, Edge) then
-		return 'Buy this land first'
+local function pay(Player: Player, Cost: number, Tag: string)
+	if Cost > 0 then
+		ECN_SSignals.Deduct:Fire(Player, {Dirhams = Cost, Reputation = nil, Prestige = nil, Transaction = Enum.AnalyticsEconomyTransactionType.Gameplay}, Tag)
+	end
+end
+
+local function refund(Player: Player, Cost: number, Tag: string)
+	if Cost > 0 then
+		ECN_SSignals.Reward:Fire(Player, {Dirhams = Cost, Reputation = nil, Prestige = nil, Transaction = Enum.AnalyticsEconomyTransactionType.Gameplay}, Tag)
+	end
+end
+
+local function tag(Item: Instance, Player: Player, Category: string, Id: string, Cost: number)
+	Item:SetAttribute('Owner', Player.UserId)
+	Item:SetAttribute('Category', Category)
+	Item:SetAttribute('Id', Id)
+	Item:SetAttribute('Cost', Cost)
+end
+
+local function getItemLot(Player: Player, Item: any): (Instance?, string?)
+	if typeof(Item) ~= 'Instance' then
+		return nil, nil
 	end
 
-	if HSE_Server:IsEdgeLocked(Player, Edge) then
-		return 'locked'
+	local plot = PLT_Server:GetPlot(Player)
+	local folder = Item.Parent
+	local builds = folder and folder.Parent
+	local lot = builds and builds.Parent
+
+	local root = lot and GRD_UTILS.GetRoot(lot)
+
+	if not plot or not folder or not builds or not lot or not root or builds.Name ~= 'Builds' or root.Parent ~= plot:FindFirstChild('Lots') then
+		return nil, nil
 	end
 
-	-- walls upstairs need a floor next to them (here or below)
-	if Level > 1 then
-		local levelData = HSE_UTILS.GetLevel(Land, Level)
-		local belowData = HSE_UTILS.GetLevel(Land, Level - 1)
-		local a, b = GRD_UTILS.EdgeCells(Edge)
+	if root:GetAttribute('State') == 'Rented' then
+		notify(Player, 'A FAMILY LIVES HERE! END THE RENT FIRST!', false)
+		return nil, nil
+	end
 
-		if not (levelData.Floors[a] or levelData.Floors[b] or belowData.Floors[a] or belowData.Floors[b]) then
-			return 'Walls upstairs need a floor next to them'
+	return lot, folder.Name
+end
+
+local MAX = PLT_CONFIGS.MaxCells
+
+local function merge(Keys: {string}, Extra: {string}?): {string}
+	if not Extra then
+		return Keys
+	end
+
+	local merged = table.clone(Keys)
+
+	for _, key in Extra do
+		if not table.find(merged, key) then
+			table.insert(merged, key)
 		end
 	end
 
-	return nil
+	return merged
 end
 
--- tell the player why a check failed
-local function reject(Player: Player, Reason: string)
-	if Reason == 'locked' then
-		HSE_Server:NotifyLocked(Player)
+local function mirrorEdge(Key: string): string?
+	local dir, x, z = GRD_UTILS.ParseEdgeKey(Key)
+
+	if not dir then
+		return nil
+	end
+
+	return GRD_UTILS.EdgeKey(dir, if dir == 'H' then MAX - 1 - x else MAX - x, z)
+end
+
+local function getShape(Shape: any): string
+	return if BLD_UTILS.IsRoofShape(Shape) then Shape else 'Flat'
+end
+
+local function placeCells(Player: Player, Lot: Instance, Category: string, Id: string, Cells: {string}, Shape: string?)
+	local config = BLD_CONFIGS[Category][Id]
+	local valid = {}
+
+	for _, key in Cells do
+		if BLD_UTILS.CanPlaceCell(Lot, Category, key) then
+			table.insert(valid, key)
+		end
+	end
+
+	if #valid == 0 then
+		return
+	end
+
+	local cost = #valid * config.Cost
+
+	if not canAfford(Player, cost) then
+		return
+	end
+
+	local folder = BLD_UTILS.GetFolder(Lot, Category)
+
+	for _, key in valid do
+		local piece = BLD_UTILS.CreateCell(Lot, Category, config, key)
+		tag(piece, Player, Category, Id, config.Cost)
+
+		if Category == 'Roofs' and Shape and Shape ~= 'Flat' then
+			piece:SetAttribute('Shape', Shape)
+		end
+
+		piece.Parent = folder
+	end
+
+	pay(Player, cost, Category)
+end
+
+local function watchTrims(Lot: Instance)
+	local queued = false
+
+	local function queue()
+		if queued then
+			return
+		end
+
+		queued = true
+
+		task.defer(function()
+			queued = false
+			BLD_UTILS.RefreshTrims(Lot)
+		end)
+	end
+
+	for _, name in {'Walls', 'Roofs'} do
+		local folder = BLD_UTILS.GetFolder(Lot, name)
+
+		folder.ChildAdded:Connect(queue)
+		folder.ChildRemoved:Connect(queue)
+	end
+
+	queue()
+end
+
+local function replaceOpening(Player: Player, Lot: Instance, Item: Instance, OpeningId: string, WallId: string, Tag: string)
+	local config = BLD_CONFIGS.Openings[OpeningId]
+	local wallConfig = BLD_CONFIGS.Walls[WallId]
+	local oldCost = Item:GetAttribute('Cost')
+
+	if typeof(oldCost) ~= 'number' then
+		return
+	end
+
+	local newCost = wallConfig.Cost + config.Cost
+	local difference = newCost - oldCost
+
+	if difference > 0 and not canAfford(Player, difference) then
+		return
+	end
+
+	local opening = BLD_UTILS.CreateOpening(Lot, config, wallConfig, Item.Name)
+	tag(opening, Player, 'Openings', OpeningId, newCost)
+	opening:SetAttribute('WallId', WallId)
+
+	if Tag ~= 'Paint' and typeof(Item:GetAttribute('Tint')) == 'Color3' then
+		opening:SetAttribute('Tint', Item:GetAttribute('Tint'))
+		BLD_UTILS.ApplyLook(opening)
+	end
+
+	Item:Destroy()
+	opening.Parent = BLD_UTILS.GetFolder(Lot, 'Walls')
+
+	if difference > 0 then
+		pay(Player, difference, Tag)
 	else
-		notify(Player, Reason)
+		refund(Player, -difference, Tag)
 	end
 end
 
--- initialize build service server-side
-function BuildServiceServer:Init()
-	remotes.PlaceWalls.OnServerEvent:Connect(function(Player, Level, Kind, Style, AX, AZ, BX, BZ)
-		BuildServiceServer:PlaceWalls(Player, Level, Kind, Style, AX, AZ, BX, BZ)
-	end)
+function BuildServiceService:Init()
+	for _, plot in WKS:WaitForChild('Plots'):GetChildren() do
+		for _, lot in plot:WaitForChild('Lots'):GetChildren() do
+			for _, story in BLD_UTILS.GetStories(lot) do
+				watchTrims(story)
+			end
+		end
+	end
 
-	remotes.PlaceFloors.OnServerEvent:Connect(function(Player, Level, Style, AX, AZ, BX, BZ)
-		BuildServiceServer:PlaceFloors(Player, Level, Style, AX, AZ, BX, BZ)
-	end)
-
-	remotes.PlaceRoom.OnServerEvent:Connect(function(Player, Level, WallStyle, FloorStyle, AX, AZ, BX, BZ)
-		BuildServiceServer:PlaceRoom(Player, Level, WallStyle, FloorStyle, AX, AZ, BX, BZ)
-	end)
-
-	remotes.RemovePiece.OnServerEvent:Connect(function(Player, Level, Piece, Key)
-		BuildServiceServer:RemovePiece(Player, Level, Piece, Key)
-	end)
-
-	remotes.Undo.OnServerEvent:Connect(function(Player)
-		BuildServiceServer:Undo(Player)
-	end)
-
-	PLS.PlayerRemoving:Connect(function(Player)
+	PLS.PlayerRemoving:Connect(function(Player: Player)
 		lastRequest[Player] = nil
 	end)
-end
 
--- place a straight line of walls, windows or doors between two grid points
--- (also used to turn one wall into a door/window, or to repaint it)
-function BuildServiceServer:PlaceWalls(Player: Player, Level: any, Kind: any, Style: any, AX: any, AZ: any, BX: any, BZ: any)
-	if typeof(Kind) ~= 'string' or typeof(Style) ~= 'string' then
-		return
-	end
-
-	if not isInteger(AX) or not isInteger(AZ) or not isInteger(BX) or not isInteger(BZ) then
-		return
-	end
-
-	if not BLD_CONFIGS.WallKinds[Kind] or not BLD_CONFIGS.WallStyles[Style] then
-		return
-	end
-
-	if not checkRequest(Player) or not isLevelUnlocked(Player, Level) then
-		return
-	end
-
-	local edges = GRD_UTILS.EdgesBetween(AX, AZ, BX, BZ)
-
-	if #edges == 0 or #edges > BLD_CONFIGS.MaxDragCells then
-		return
-	end
-
-	local land = HSE_Server:GetLand(Player)
-	local parcels = DAT_Server:get(Player, 'Parcels')
-	local levelData = HSE_UTILS.GetLevel(land, Level)
-	local newWall: DAT_TYPES.WallData = {Kind = Kind :: any, Style = Style}
-
-	local changes: {BLD_HISTORY.Change} = {}
-	local cost, refund = 0, 0
-
-	for _, edge in edges do
-		local problem = checkEdge(Player, land, parcels, Level, edge)
-
-		if problem then
-			reject(Player, problem)
+	remotes.PlaceWalls.OnServerEvent:Connect(function(Player, LotName: any, Id: any, AX: any, AZ: any, BX: any, BZ: any, Mirror: any)
+		if not checkRequest(Player) or typeof(Id) ~= 'string' or not BLD_CONFIGS.Walls[Id] or BLD_CONFIGS.Walls[Id].Hidden then
 			return
 		end
 
-		local old = levelData.Walls[edge]
-
-		if old and old.Kind == newWall.Kind and old.Style == newWall.Style then
-			continue
-		end
-
-		table.insert(changes, {Kind = 'Wall', Level = Level, Key = edge, Before = old and table.clone(old), After = newWall})
-		cost += BLD_UTILS.GetWallCost(newWall)
-
-		if old then
-			refund += math.floor(BLD_UTILS.GetWallCost(old) * BLD_CONFIGS.RefundRate)
-		end
-	end
-
-	if count(levelData.Walls) + #changes > MAX_WALLS_PER_LEVEL then
-		notify(Player, 'Wall limit reached')
-		return
-	end
-
-	if commit(Player, changes, cost, refund, 'BuildWall') then
-		ATC_SSignals.LogJourney:Fire(Player, 'PlacedWall')
-	end
-end
-
--- work out the floor changes for a set of cells (nil + reason when not allowed)
-local function planFloors(Player: Player, Land: DAT_TYPES.LandData, Level: number, Style: string, Cells: {string}): ({BLD_HISTORY.Change}?, number, number, string?)
-	local parcels = DAT_Server:get(Player, 'Parcels')
-	local levelData = HSE_UTILS.GetLevel(Land, Level)
-	local belowData = HSE_UTILS.GetLevel(Land, Level - 1)
-	local stairwells = FUR_UTILS.GetStairwells(Land)
-	local styleConfig = BLD_CONFIGS.FloorStyles[Style]
-
-	local changes: {BLD_HISTORY.Change} = {}
-	local cost, refund = 0, 0
-
-	for _, cell in Cells do
-		if not LND_UTILS.IsCellOwned(parcels, cell) then
-			return nil, 0, 0, 'Buy this land first'
-		end
-
-		if HSE_Server:IsColumnLocked(Player, cell) then
-			return nil, 0, 0, 'locked'
-		end
-
-		-- stair openings stay open
-		if stairwells[GRD_UTILS.LevelCell(Level, cell)] then
-			continue
-		end
-
-		if Level > 1 and not belowData.Floors[cell] then
-			return nil, 0, 0, 'Upstairs floors need a floor below them'
-		end
-
-		local old = levelData.Floors[cell]
-
-		if old == Style then
-			continue
-		end
-
-		table.insert(changes, {Kind = 'Floor', Level = Level, Key = cell, Before = old, After = Style})
-		cost += styleConfig.Cost
-
-		local oldConfig = old and BLD_CONFIGS.FloorStyles[old]
-
-		if oldConfig then
-			refund += math.floor(oldConfig.Cost * BLD_CONFIGS.RefundRate)
-		end
-	end
-
-	return changes, cost, refund, nil
-end
-
--- fill a rectangle of cells with floor (also used to repaint one tile)
-function BuildServiceServer:PlaceFloors(Player: Player, Level: any, Style: any, AX: any, AZ: any, BX: any, BZ: any)
-	if typeof(Style) ~= 'string' or not BLD_CONFIGS.FloorStyles[Style] then
-		return
-	end
-
-	if not isInteger(AX) or not isInteger(AZ) or not isInteger(BX) or not isInteger(BZ) then
-		return
-	end
-
-	local maxCells = BLD_CONFIGS.MaxDragCells
-
-	if math.abs(AX - BX) >= maxCells or math.abs(AZ - BZ) >= maxCells then
-		return
-	end
-
-	if not checkRequest(Player) or not isLevelUnlocked(Player, Level) then
-		return
-	end
-
-	local land = HSE_Server:GetLand(Player)
-	local changes, cost, refund, problem = planFloors(Player, land, Level, Style, GRD_UTILS.CellsBetween(AX, AZ, BX, BZ))
-
-	if problem or not changes then
-		reject(Player, problem or 'Can\'t build there')
-		return
-	end
-
-	if commit(Player, changes, cost, refund, 'BuildFloor') then
-		ATC_SSignals.LogJourney:Fire(Player, 'PlacedFloor')
-	end
-end
-
--- build a whole room: walls around the rectangle, floor inside and a door at the front
-function BuildServiceServer:PlaceRoom(Player: Player, Level: any, WallStyle: any, FloorStyle: any, AX: any, AZ: any, BX: any, BZ: any)
-	if typeof(WallStyle) ~= 'string' or not BLD_CONFIGS.WallStyles[WallStyle] then
-		return
-	end
-
-	if typeof(FloorStyle) ~= 'string' or not BLD_CONFIGS.FloorStyles[FloorStyle] then
-		return
-	end
-
-	if not isInteger(AX) or not isInteger(AZ) or not isInteger(BX) or not isInteger(BZ) then
-		return
-	end
-
-	local minX, maxX = math.min(AX, BX), math.max(AX, BX)
-	local minZ, maxZ = math.min(AZ, BZ), math.max(AZ, BZ)
-	local maxCells = BLD_CONFIGS.MaxDragCells
-
-	if maxX - minX >= maxCells or maxZ - minZ >= maxCells then
-		return
-	end
-
-	if maxX == minX and maxZ == minZ then
-		notify(Player, 'Drag out a room at least 2 tiles big')
-		return
-	end
-
-	if not checkRequest(Player) or not isLevelUnlocked(Player, Level) then
-		return
-	end
-
-	local land = HSE_Server:GetLand(Player)
-	local parcels = DAT_Server:get(Player, 'Parcels')
-	local levelData = HSE_UTILS.GetLevel(land, Level)
-
-	-- floor first (also checks the land and upstairs support)
-	local changes, cost, refund, problem = planFloors(Player, land, Level, FloorStyle, GRD_UTILS.CellsBetween(minX, minZ, maxX, maxZ))
-
-	if problem or not changes then
-		reject(Player, problem or 'Can\'t build there')
-		return
-	end
-
-	assert(changes)
-
-	-- walls all the way round (existing walls, doors and windows are kept)
-	local perimeter: {string} = {}
-
-	for x = minX, maxX do
-		table.insert(perimeter, GRD_UTILS.EdgeKey('X', x, minZ))
-		table.insert(perimeter, GRD_UTILS.EdgeKey('X', x, maxZ + 1))
-	end
-
-	for z = minZ, maxZ do
-		table.insert(perimeter, GRD_UTILS.EdgeKey('Z', minX, z))
-		table.insert(perimeter, GRD_UTILS.EdgeKey('Z', maxX + 1, z))
-	end
-
-	local hasDoor = false
-
-	for _, edge in perimeter do
-		local old = levelData.Walls[edge]
-
-		if old and old.Kind == 'Door' then
-			hasDoor = true
-		end
-	end
-
-	-- the door goes in the middle of the side facing the road (+Z)
-	local doorEdge = if hasDoor then nil else GRD_UTILS.EdgeKey('X', math.floor((minX + maxX) / 2), maxZ + 1)
-
-	for _, edge in perimeter do
-		local old = levelData.Walls[edge]
-		local wantDoor = edge == doorEdge
-
-		if old and not wantDoor then
-			continue
-		end
-
-		local edgeProblem = checkEdge(Player, land, parcels, Level, edge)
-
-		if edgeProblem and edgeProblem ~= 'Walls upstairs need a floor next to them' then
-			reject(Player, edgeProblem)
+		if not isGridNumber(AX) or not isGridNumber(AZ) or not isGridNumber(BX) or not isGridNumber(BZ) then
 			return
 		end
 
-		local newWall: DAT_TYPES.WallData = {Kind = if wantDoor then 'Door' else 'Wall', Style = if old then old.Style else WallStyle}
+		local lot = PLT_Server:GetLot(Player, LotName)
 
-		table.insert(changes, {Kind = 'Wall', Level = Level, Key = edge, Before = old and table.clone(old), After = newWall})
-		cost += BLD_UTILS.GetWallCost(newWall)
-
-		if old then
-			refund += math.floor(BLD_UTILS.GetWallCost(old) * BLD_CONFIGS.RefundRate)
+		if not lot then
+			return
 		end
+
+		local config = BLD_CONFIGS.Walls[Id]
+		local valid = {}
+
+		local bounds = GRD_UTILS.GetBounds(lot)
+		local keys = merge(GRD_UTILS.GetLineEdges(AX, AZ, BX, BZ, bounds), if Mirror == true then GRD_UTILS.GetLineEdges(MAX - AX, AZ, MAX - BX, BZ, bounds) else nil)
+
+		for _, key in keys do
+			if BLD_UTILS.CanPlaceWall(lot, key) then
+				table.insert(valid, key)
+			end
+		end
+
+		if #valid == 0 then
+			return
+		end
+
+		local cost = #valid * config.Cost
+
+		if not canAfford(Player, cost) then
+			return
+		end
+
+		local folder = BLD_UTILS.GetFolder(lot, 'Walls')
+
+		for _, key in valid do
+			local wall = BLD_UTILS.CreateWall(lot, config, key)
+			tag(wall, Player, 'Walls', Id, config.Cost)
+			wall.Parent = folder
+		end
+
+		pay(Player, cost, 'Walls')
+	end)
+
+	remotes.PlaceFloors.OnServerEvent:Connect(function(Player, LotName: any, Id: any, AX: any, AZ: any, BX: any, BZ: any, Mirror: any)
+		if not checkRequest(Player) or typeof(Id) ~= 'string' or not BLD_CONFIGS.Floors[Id] or BLD_CONFIGS.Floors[Id].Hidden then
+			return
+		end
+
+		if not isGridNumber(AX) or not isGridNumber(AZ) or not isGridNumber(BX) or not isGridNumber(BZ) then
+			return
+		end
+
+		local lot = PLT_Server:GetLot(Player, LotName)
+
+		if lot then
+			local bounds = GRD_UTILS.GetBounds(lot)
+
+			placeCells(Player, lot, 'Floors', Id, merge(GRD_UTILS.GetRectCells(AX, AZ, BX, BZ, bounds), if Mirror == true then GRD_UTILS.GetRectCells(MAX - 1 - AX, AZ, MAX - 1 - BX, BZ, bounds) else nil))
+		end
+	end)
+
+	remotes.PlaceRoofs.OnServerEvent:Connect(function(Player, LotName: any, Id: any, AX: any, AZ: any, BX: any, BZ: any, Mirror: any, Shape: any)
+		if not checkRequest(Player) or typeof(Id) ~= 'string' or not BLD_CONFIGS.Roofs[Id] then
+			return
+		end
+
+		if not isGridNumber(AX) or not isGridNumber(AZ) or not isGridNumber(BX) or not isGridNumber(BZ) then
+			return
+		end
+
+		local lot = PLT_Server:GetLot(Player, LotName)
+
+		if lot then
+			local bounds = GRD_UTILS.GetBounds(lot)
+
+			placeCells(Player, lot, 'Roofs', Id, merge(GRD_UTILS.GetRectCells(AX, AZ, BX, BZ, bounds), if Mirror == true then GRD_UTILS.GetRectCells(MAX - 1 - AX, AZ, MAX - 1 - BX, BZ, bounds) else nil), getShape(Shape))
+		end
+	end)
+
+	for remote, category in {FillRoom = 'Floors', FillRoof = 'Roofs'} do
+		local event = remotes:FindFirstChild(remote) :: RemoteEvent
+
+		event.OnServerEvent:Connect(function(Player, LotName: any, Id: any, X: any, Z: any, Mirror: any, Shape: any)
+			if not checkRequest(Player) or typeof(Id) ~= 'string' or not BLD_CONFIGS[category][Id] then
+				return
+			end
+
+			if not isGridNumber(X) or not isGridNumber(Z) then
+				return
+			end
+
+			local lot = PLT_Server:GetLot(Player, LotName)
+
+			if not lot then
+				return
+			end
+
+			local room = BLD_UTILS.FindRoom(lot, X, Z)
+
+			if not room then
+				notify(Player, 'THAT ROOM HAS A HOLE! CLOSE IT WITH WALLS!', false)
+				return
+			end
+
+			placeCells(Player, lot, category, Id, merge(room, if Mirror == true then BLD_UTILS.FindRoom(lot, MAX - 1 - X, Z) else nil), getShape(Shape))
+		end)
 	end
 
-	if commit(Player, changes, cost, refund, 'BuildRoom') then
-		ATC_SSignals.LogJourney:Fire(Player, 'PlacedRoom')
-	end
-end
+	remotes.AddOpening.OnServerEvent:Connect(function(Player, Wall: any, Id: any, Mirror: any)
+		if not checkRequest(Player) or typeof(Id) ~= 'string' or not BLD_CONFIGS.Openings[Id] then
+			return
+		end
 
--- check nothing rests on a floor tile (floor above, furniture on it)
-local function getFloorBlocker(Land: DAT_TYPES.LandData, Level: number, Key: string): string?
-	if HSE_UTILS.GetLevel(Land, Level + 1).Floors[Key] then
-		return 'Remove the floor above first'
-	end
+		local lot, category = getItemLot(Player, Wall)
 
-	for _, item in Land.Furniture do
-		if item.Level == Level then
-			for _, cell in FUR_UTILS.GetCoveredCells(item.Name, item.X, item.Z, item.Rotation) do
-				if cell == Key then
-					return 'Move the furniture off this tile first'
+		if not lot or category ~= 'Walls' or Wall:GetAttribute('Id') == Id then
+			return
+		end
+
+		local wallId = BLD_UTILS.GetMaterialId(Wall)
+
+		if typeof(wallId) ~= 'string' or not BLD_CONFIGS.Walls[wallId] then
+			return
+		end
+
+		local twinKey = if Mirror == true then mirrorEdge(Wall.Name) else nil
+		local walls = BLD_UTILS.GetFolder(lot, 'Walls')
+
+		replaceOpening(Player, lot, Wall, Id, wallId, 'Openings')
+
+		local twin = twinKey and twinKey ~= Wall.Name and walls:FindFirstChild(twinKey)
+		local twinWallId = twin and BLD_UTILS.GetMaterialId(twin)
+
+		if twin and twin:GetAttribute('Id') ~= Id and typeof(twinWallId) == 'string' and BLD_CONFIGS.Walls[twinWallId] then
+			replaceOpening(Player, lot, twin, Id, twinWallId, 'Openings')
+		end
+	end)
+
+	remotes.Paint.OnServerEvent:Connect(function(Player, Item: any, Id: any)
+		if not checkRequest(Player) or typeof(Id) ~= 'string' then
+			return
+		end
+
+		local lot, category = getItemLot(Player, Item)
+
+		if not lot or (category ~= 'Walls' and category ~= 'Floors' and category ~= 'Roofs') then
+			return
+		end
+
+		if Item:GetAttribute('Category') == 'Openings' then
+			local openingId = Item:GetAttribute('Id')
+
+			if typeof(openingId) == 'string' and BLD_CONFIGS.Openings[openingId] and BLD_CONFIGS.Walls[Id] and not BLD_CONFIGS.Walls[Id].Hidden and Item:GetAttribute('WallId') ~= Id then
+				replaceOpening(Player, lot, Item, openingId, Id, 'Paint')
+			end
+
+			return
+		end
+
+		if not Item:IsA('BasePart') then
+			return
+		end
+
+		local config = BLD_CONFIGS[category :: string][Id]
+		local oldCost = Item:GetAttribute('Cost')
+
+		if not config or config.Hidden or Item:GetAttribute('Id') == Id or typeof(oldCost) ~= 'number' then
+			return
+		end
+
+		local difference = config.Cost - oldCost
+
+		if difference > 0 and not canAfford(Player, difference) then
+			return
+		end
+
+		local piece = if category == 'Walls' then BLD_UTILS.CreateWall(lot, config, Item.Name) else BLD_UTILS.CreateCell(lot, category :: string, config, Item.Name)
+		tag(piece, Player, category :: string, Id, config.Cost)
+
+		if category == 'Roofs' and Item:GetAttribute('Shape') then
+			piece:SetAttribute('Shape', Item:GetAttribute('Shape'))
+		end
+
+		Item:Destroy()
+		piece.Parent = BLD_UTILS.GetFolder(lot, category :: string)
+
+		if difference > 0 then
+			pay(Player, difference, 'Paint')
+		else
+			refund(Player, -difference, 'Paint')
+		end
+	end)
+
+	remotes.RoofShape.OnServerEvent:Connect(function(Player, Item: any, Shape: any)
+		if not checkRequest(Player) or not BLD_UTILS.IsRoofShape(Shape) then
+			return
+		end
+
+		local lot, category = getItemLot(Player, Item)
+
+		if not lot or category ~= 'Roofs' or BLD_UTILS.GetRoofShape(Item) == Shape then
+			return
+		end
+
+		for _, roof in BLD_UTILS.GetRoofGroup(lot, Item, false) do
+			roof:SetAttribute('Shape', if Shape == 'Flat' then nil else Shape)
+		end
+
+		BLD_UTILS.RefreshTrims(lot)
+	end)
+
+	remotes.Tint.OnServerEvent:Connect(function(Player, Item: any, Mode: any, Index: any, Color: any)
+		if not checkRequest(Player) or (Mode ~= 'Whole' and Mode ~= 'Part' and Mode ~= 'Reset') then
+			return
+		end
+
+		if Mode ~= 'Reset' and typeof(Color) ~= 'Color3' then
+			return
+		end
+
+		local lot, category = getItemLot(Player, Item)
+
+		if not lot or (category ~= 'Walls' and category ~= 'Floors' and category ~= 'Roofs' and category ~= 'Furniture') then
+			return
+		end
+
+		local targets = if category == 'Roofs' then BLD_UTILS.GetRoofGroup(lot, Item, false) else {Item}
+
+		for _, target in targets do
+			if Mode == 'Reset' then
+				target:SetAttribute('Tint', nil)
+				target:SetAttribute('Tints', nil)
+			elseif Mode == 'Whole' then
+				target:SetAttribute('Tint', Color)
+				target:SetAttribute('Tints', nil)
+			else
+				local count = #BLD_UTILS.GetPaintParts(target)
+
+				if typeof(Index) ~= 'number' or Index ~= math.floor(Index) or Index < 1 or Index > count then
+					return
 				end
+
+				local map = BLD_UTILS.ParseTints(target:GetAttribute('Tints'))
+				map[Index] = Color
+				target:SetAttribute('Tints', BLD_UTILS.WriteTints(map))
 			end
-		end
-	end
 
-	return nil
+			BLD_UTILS.ApplyLook(target)
+		end
+
+		if category == 'Walls' or category == 'Roofs' then
+			BLD_UTILS.RefreshTrims(lot)
+		end
+	end)
+
+	remotes.Bulldoze.OnServerEvent:Connect(function(Player, Item: any)
+		if not checkRequest(Player) then
+			return
+		end
+
+		local lot = getItemLot(Player, Item)
+		local cost = lot and Item:GetAttribute('Cost')
+
+		if not lot or typeof(cost) ~= 'number' then
+			return
+		end
+
+		Item:Destroy()
+		refund(Player, cost, 'Bulldoze')
+	end)
 end
 
--- remove one wall or floor piece and refund part of its cost
-function BuildServiceServer:RemovePiece(Player: Player, Level: any, Piece: any, Key: any)
-	if typeof(Key) ~= 'string' or (Piece ~= 'Wall' and Piece ~= 'Floor') then
-		return
-	end
-
-	if not checkRequest(Player) or not isLevelUnlocked(Player, Level) then
-		return
-	end
-
-	local land = HSE_Server:GetLand(Player)
-	local levelData = HSE_UTILS.GetLevel(land, Level)
-
-	if Piece == 'Wall' then
-		local wall = levelData.Walls[Key]
-
-		if not wall then
-			return
-		end
-
-		if HSE_Server:IsEdgeLocked(Player, Key) then
-			HSE_Server:NotifyLocked(Player)
-			return
-		end
-
-		local refund = math.floor(BLD_UTILS.GetWallCost(wall) * BLD_CONFIGS.RefundRate)
-
-		commit(Player, {{Kind = 'Wall', Level = Level, Key = Key, Before = table.clone(wall), After = nil}}, 0, refund, 'Remove')
-	else
-		local style = levelData.Floors[Key]
-		local config = style and BLD_CONFIGS.FloorStyles[style]
-
-		if not config then
-			return
-		end
-
-		if HSE_Server:IsColumnLocked(Player, Key) then
-			HSE_Server:NotifyLocked(Player)
-			return
-		end
-
-		local blocker = getFloorBlocker(land, Level, Key)
-
-		if blocker then
-			notify(Player, blocker)
-			return
-		end
-
-		local refund = math.floor(config.Cost * BLD_CONFIGS.RefundRate)
-
-		commit(Player, {{Kind = 'Floor', Level = Level, Key = Key, Before = style, After = nil}}, 0, refund, 'Remove')
-
-		-- dirt can't float in the air
-		for id, dirt in land.Dirt do
-			if dirt.Level == Level and dirt.Cell == Key then
-				DAT_Server:set(Player, {'Land', 'Dirt', id}, nil)
-				HSE_Server:RenderDirt(Player, id)
-			end
-		end
-	end
-end
-
--- check a change touches nothing that is locked (on the market or rented)
-local function isChangeLocked(Player: Player, Change: BLD_HISTORY.Change): boolean
-	if Change.Kind == 'Wall' then
-		return HSE_Server:IsEdgeLocked(Player, Change.Key)
-	elseif Change.Kind == 'Floor' then
-		return HSE_Server:IsColumnLocked(Player, Change.Key)
-	end
-
-	for _, item in {Change.Before, Change.After} do
-		if item then
-			for _, cell in FUR_UTILS.GetCoveredCells(item.Name, item.X, item.Z, item.Rotation) do
-				if HSE_Server:IsColumnLocked(Player, cell) then
-					return true
-				end
-			end
-		end
-	end
-
-	return false
-end
-
--- undo the last build action (cash goes back exactly as it was)
-function BuildServiceServer:Undo(Player: Player)
-	if not checkRequest(Player) then
-		return
-	end
-
-	local action = BLD_HISTORY.Pop(Player)
-
-	if not action then
-		notify(Player, 'Nothing to undo')
-		return
-	end
-
-	assert(action)
-
-	for _, change in action.Changes do
-		if isChangeLocked(Player, change) then
-			HSE_Server:NotifyLocked(Player)
-			return
-		end
-	end
-
-	-- give back what it cost, or take back what it refunded
-	if action.Spent < 0 then
-		if not ECN_Server:TryDeduct(Player, -action.Spent, 'Undo') then
-			BLD_HISTORY.Push(Player, action)
-			return
-		end
-	elseif action.Spent > 0 then
-		ECN_Server:Reward(Player, {Cash = action.Spent}, 'Refund')
-	end
-
-	for index = #action.Changes, 1, -1 do
-		local change = action.Changes[index]
-		applyChange(Player, change, change.Before)
-	end
-end
-
--- let other services add to the undo history (furniture)
-function BuildServiceServer:Record(Player: Player, Changes: {BLD_HISTORY.Change}, Spent: number)
-	BLD_HISTORY.Record(Player, Changes, Spent)
-end
-
-return BuildServiceServer
+return BuildServiceService

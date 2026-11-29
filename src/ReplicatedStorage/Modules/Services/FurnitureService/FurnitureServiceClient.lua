@@ -1,331 +1,224 @@
 --!strict
 local FurnitureServiceClient = {}
 
-local RPS = game:GetService('ReplicatedStorage')
+local PLS = game:GetService('Players')
 local WKS = game:GetService('Workspace')
-local UIS = game:GetService('UserInputService')
+local RPS = game:GetService('ReplicatedStorage')
+local CAS = game:GetService('ContextActionService')
 local RNS = game:GetService('RunService')
+local SDS = game:GetService('SoundService')
 
-local FUR_CSignals = require(script.Parent.FurnitureClientSignals)
-local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
+local FRN_CSignals = require(script.Parent.FurnitureClientSignals)
+local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
+local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
-local FUR_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
-local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
+local SET_Client = require(RPS.Modules.Services.SettingsService.SettingsServiceClient)
+local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
-local FUR_UTILS = require(RPS.Modules.Utils.FurnitureUtils)
-local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
+local FRN_UTILS = require(RPS.Modules.Utils.FurnitureUtils)
+local EFX_UTILS = require(RPS.Modules.Utils.EffectsUtils)
+local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 local INP_UTILS = require(RPS.Modules.Utils.InputUtils)
-local DAT_TYPES = require(RPS.Modules.Types.DataTypes)
 
-local remotes = RPS.Remotes.FurnitureService
+local plr = PLS.LocalPlayer
 
-local VALID_COLOR = Color3.fromRGB(90, 210, 120)
-local INVALID_COLOR = Color3.fromRGB(235, 80, 80)
-local SELECT_COLOR = Color3.fromRGB(255, 220, 90)
-local SNAP = 0.5 -- studs
-
-local editing = false
-local level = 1
-
-local placingName: string?
-local movingId: string?
-local preview: Model?
-local previewHighlight: Highlight?
+local placing: string? = nil
 local rotation = 0
-local placeX, placeZ = 0, 0
-local canPlace = false
+local preview: Model? = nil
+local highlight: Highlight? = nil
+local priceLabel: TextLabel? = nil
+local target: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
+local tapped: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
 
-local selectedId: string?
-local selectedModel: Instance?
-local selection: Highlight
+local function makePreview(Id: string): Model
+	local model = (FRN_UTILS.GetAsset(Id) :: Model):Clone()
 
--- snap a plot-local position to the furniture grid
-local function snap(Value: number): number
-	return math.floor(Value / SNAP + 0.5) * SNAP
+	for _, part in model:GetDescendants() do
+		if part:IsA('BasePart') then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+
+	highlight = Instance.new('Highlight')
+	highlight.FillTransparency = 0.6
+	highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+	highlight.Parent = model
+
+	local gui = Instance.new('BillboardGui')
+	gui.Size = UDim2.fromOffset(240, 56)
+	gui.StudsOffset = Vector3.new(0, 4, 0)
+	gui.AlwaysOnTop = true
+	gui.Adornee = model:FindFirstChild('Hitbox') :: BasePart
+	gui.Parent = model
+
+	local label = Instance.new('TextLabel')
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = ''
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.Parent = gui
+
+	local stroke = Instance.new('UIStroke')
+	stroke.Thickness = 3
+	stroke.Color = Color3.fromRGB(40, 30, 60)
+	stroke.Parent = label
+
+	priceLabel = label
+	model.Parent = WKS.Temp
+
+	return model
 end
 
--- snap so the footprint's corner sits on a tile corner (stairs)
-local function snapToCells(Value: number, Length: number): number
-	local size = BLD_CONFIGS.CellSize
+function FurnitureServiceClient:Init()
+	FRN_CSignals.ItemSelected:Connect(function(Id)
+		FurnitureServiceClient:StartPlacing(Id)
+	end)
 
-	return math.floor((Value - Length / 2) / size + 0.5) * size + Length / 2
+	BLD_CSignals.ModeChanged:Connect(function(Mode)
+		if Mode ~= 'None' then
+			FurnitureServiceClient:StopPlacing()
+		end
+	end)
+
+	plr.CharacterRemoving:Connect(function()
+		FurnitureServiceClient:StopPlacing()
+	end)
 end
 
--- stop showing the placement preview
-function FurnitureServiceClient:StopPlacement()
+function FurnitureServiceClient:GetPlacing(): string?
+	return placing
+end
+
+function FurnitureServiceClient:StartPlacing(Id: string)
+	FurnitureServiceClient:StopPlacing()
+
+	if not PLT_Client:GetPlot() then
+		INT_CSignals.Notify:Fire('CLAIM A STREET FIRST! RIDE A CONVEYOR!', Color3.fromRGB(255, 90, 90), 'Error')
+		return
+	end
+
+	if not FRN_CONFIGS.Items[Id] or not FRN_UTILS.GetAsset(Id) then
+		return
+	end
+
+	PLT_Client:BringHome()
+
+	placing = Id
+	preview = makePreview(Id)
+
+	CAS:BindAction('Furniture Input', function(Action: string, State: Enum.UserInputState, Input: InputObject)
+		if State ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Pass
+		end
+
+		INP_UTILS.SetTouch(Input)
+
+		if Input.KeyCode == Enum.KeyCode.Q or Input.KeyCode == Enum.KeyCode.ButtonB then
+			FurnitureServiceClient:StopPlacing()
+		elseif Input.KeyCode == Enum.KeyCode.R or Input.KeyCode == Enum.KeyCode.ButtonY then
+			FurnitureServiceClient:Spin()
+		else
+			FurnitureServiceClient:Update()
+
+			local spot = target
+
+			if Input.UserInputType ~= Enum.UserInputType.Touch then
+				FurnitureServiceClient:Place()
+			elseif spot and tapped and tapped.Lot == spot.Lot and tapped.X == spot.X and tapped.Z == spot.Z then
+				tapped = nil
+				FurnitureServiceClient:Place()
+			else
+				tapped = spot
+			end
+		end
+
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.UserInputType.MouseButton1, Enum.UserInputType.Touch, Enum.KeyCode.R, Enum.KeyCode.Q, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonB)
+
+	RNS:BindToRenderStep('Furniture Update', Enum.RenderPriority.Input.Value + 1, function()
+		FurnitureServiceClient:Update()
+	end)
+
+	FRN_CSignals.PlacingChanged:Fire(Id)
+end
+
+function FurnitureServiceClient:Spin()
+	rotation = (rotation + 1) % 4
+end
+
+function FurnitureServiceClient:StopPlacing()
+	CAS:UnbindAction('Furniture Input')
+	RNS:UnbindFromRenderStep('Furniture Update')
+
 	if preview then
 		preview:Destroy()
 	end
 
 	preview = nil
-	previewHighlight = nil
-	placingName = nil
-	movingId = nil
-	canPlace = false
+	highlight = nil
+	priceLabel = nil
+	target = nil
+	tapped = nil
 
-	BLD_CSignals.CostChanged:Fire(nil)
+	if placing then
+		placing = nil
+		FRN_CSignals.PlacingChanged:Fire(nil)
+	end
 end
 
--- clear selection
-function FurnitureServiceClient:ClearSelection()
-	if not selectedId then
-		return
-	end
-
-	selectedId = nil
-	selectedModel = nil
-	selection.Adornee = nil
-
-	FUR_CSignals.SelectionChanged:Fire(nil, nil)
-end
-
--- start placing an item (or moving one when MovingId is given)
-function FurnitureServiceClient:StartPlacement(Name: string, MovingId: string?, Rotation: number?)
-	FurnitureServiceClient:StopPlacement()
-
-	local config = FUR_CONFIGS.Items[Name]
-	local model = FUR_UTILS.CreateModel(Name)
-
-	if not config or not model then
-		warn(`[FurnitureServiceClient]: Unknown furniture {Name}`)
-		return
-	end
-
-	BLD_UTILS.MakeGhost(model)
-
-	local highlight = Instance.new('Highlight')
-	highlight.FillTransparency = 0.6
-	highlight.OutlineTransparency = 0
-	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
-	highlight.Parent = model
-
-	model.Name = 'FurniturePreview'
-	model.Parent = WKS
-
-	preview = model
-	previewHighlight = highlight
-	placingName = Name
-	movingId = MovingId
-	rotation = Rotation or rotation
-
-	if not MovingId then
-		BLD_CSignals.CostChanged:Fire(config.Price)
-	end
-
-	FurnitureServiceClient:UpdatePreview()
-end
-
--- move the preview to the pointer and colour it by whether it fits
-function FurnitureServiceClient:UpdatePreview()
+function FurnitureServiceClient:Update()
+	local id = placing
 	local model = preview
-	local name = placingName
 
-	if not model or not name or not PLT_Client:IsReady() then
+	if not id or not model then
 		return
 	end
 
-	local origin = PLT_Client:GetOrigin()
-	local floorHeight = BLD_CONFIGS.FloorThickness + GRD_UTILS.LevelHeight(level)
-	local hit = origin and INP_UTILS.HitPlane(origin.Y + floorHeight)
+	local lot, point = PLT_Client:PickLot()
 
-	if not origin or not hit then
-		canPlace = false
+	if not point or not lot then
+		target = nil
+		model:PivotTo(CFrame.new(0, -500, 0))
 		return
 	end
 
-	local x, z = GRD_UTILS.WorldToLocal(origin, hit)
-	local config = FUR_CONFIGS.Items[name]
+	local pos = GRD_UTILS.ToLocal(lot, point)
+	local sx, sz = FRN_UTILS.GetFootprint(id, rotation)
+	local free = SET_Client:Get('Snap') == false
+	local x, z = FRN_UTILS.Place(lot, pos.X, pos.Z, sx, sz, free)
+	local cost = FRN_CONFIGS.Items[id].Cost
+	local fits = FRN_UTILS.CanPlace(lot, id, x, z, rotation)
+	local good = fits and (DAT_Client:get('Dirhams') or 0) >= cost
 
-	if config and config.CellAligned then
-		local minX, minZ, maxX, maxZ = FUR_UTILS.GetBounds(name, 0, 0, rotation)
-		x, z = snapToCells(x, maxX - minX), snapToCells(z, maxZ - minZ)
-	else
-		x, z = snap(x), snap(z)
+	model:PivotTo(FRN_UTILS.GetCFrame(lot, id, x, z, rotation))
+	target = {Lot = lot, X = if free then x else FRN_UTILS.Snap(pos.X, sx), Z = if free then z else FRN_UTILS.Snap(pos.Z, sz), Free = free}
+
+	if highlight then
+		highlight.FillColor = good and Color3.fromRGB(90, 255, 120) or Color3.fromRGB(255, 70, 70)
 	end
 
-	local land: DAT_TYPES.LandData = DAT_Client:get('Land')
-
-	placeX, placeZ = x, z
-	canPlace = FUR_UTILS.CanPlace(land, PLT_Client:GetContext(), name, level, x, z, rotation, movingId)
-
-	FUR_UTILS.PlaceFurniture(
-		model,
-		GRD_UTILS.LocalToWorld(origin, x, z, level) + Vector3.new(0, BLD_CONFIGS.FloorThickness, 0),
-		rotation
-	)
-
-	if previewHighlight then
-		local color = if canPlace then VALID_COLOR else INVALID_COLOR
-
-		previewHighlight.FillColor = color
-		previewHighlight.OutlineColor = color
+	if priceLabel then
+		priceLabel.Text = fits and INT_UTILS.FormatNumber(cost)..' DIRHAMS' or 'NO ROOM!'
+		priceLabel.TextColor3 = good and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(255, 90, 90)
 	end
 end
 
--- place / move the previewed item
-function FurnitureServiceClient:Confirm()
-	FurnitureServiceClient:UpdatePreview()
+function FurnitureServiceClient:Place()
+	local id = placing
+	local spot = target
 
-	local name = placingName
-
-	if not preview or not name or not canPlace then
+	if not id or not spot then
 		return
 	end
 
-	if movingId then
-		remotes.MoveFurniture:FireServer(movingId, level, placeX, placeZ, rotation)
-		FurnitureServiceClient:StopPlacement()
-	else
-		-- keep the preview so the player can place more
-		remotes.PlaceFurniture:FireServer(name, level, placeX, placeZ, rotation)
-	end
-end
-
--- rotate the preview, or the selected item
-function FurnitureServiceClient:Rotate()
-	if preview then
-		rotation = (rotation + 90) % 360
-		FurnitureServiceClient:UpdatePreview()
-	elseif selectedId then
-		remotes.RotateFurniture:FireServer(selectedId)
-	end
-end
-
--- select the furniture under the pointer
-function FurnitureServiceClient:Select()
-	local furnitureFolder = PLT_Client:GetPieceFolder(level, 'Furniture')
-
-	if not furnitureFolder then
-		return
-	end
-
-	local result = INP_UTILS.RaycastInclude({furnitureFolder})
-	local current: Instance? = result and result.Instance
-
-	-- walk up to the furniture model
-	while current and current.Parent ~= furnitureFolder do
-		current = current.Parent
-	end
-
-	if not current then
-		FurnitureServiceClient:ClearSelection()
-		return
-	end
-
-	selectedId = current.Name
-	selectedModel = current
-	selection.Adornee = current
-
-	local itemName = current:GetAttribute('Item')
-
-	FUR_CSignals.SelectionChanged:Fire(current.Name, if typeof(itemName) == 'string' then itemName else nil)
-end
-
--- pick up the selected item to move it
-function FurnitureServiceClient:MoveSelected()
-	local id = selectedId
-
-	if not id then
-		return
-	end
-
-	local land: DAT_TYPES.LandData = DAT_Client:get('Land')
-	local item = land.Furniture[id]
-
-	FurnitureServiceClient:ClearSelection()
-
-	if item then
-		FurnitureServiceClient:StartPlacement(item.Name, id, item.Rotation)
-	end
-end
-
--- sell the selected item
-function FurnitureServiceClient:RemoveSelected()
-	local id = selectedId
-
-	if id then
-		remotes.RemoveFurniture:FireServer(id)
-		FurnitureServiceClient:ClearSelection()
-	end
-end
-
--- rotate the selected item
-function FurnitureServiceClient:RotateSelected()
-	if selectedId then
-		remotes.RotateFurniture:FireServer(selectedId)
-	end
-end
-
--- initialize furniture service client-side
-function FurnitureServiceClient:Init()
-	selection = Instance.new('Highlight')
-	selection.FillTransparency = 0.8
-	selection.FillColor = SELECT_COLOR
-	selection.OutlineColor = SELECT_COLOR
-	selection.Parent = WKS
-
-	BLD_CSignals.LevelChanged:Connect(function(Level)
-		level = Level
-		FurnitureServiceClient:ClearSelection()
-	end)
-
-	BLD_CSignals.ModeChanged:Connect(function(Mode, OptionA)
-		FurnitureServiceClient:StopPlacement()
-		FurnitureServiceClient:ClearSelection()
-
-		editing = Mode == 'Edit'
-
-		if Mode == 'Furniture' and OptionA then
-			FurnitureServiceClient:StartPlacement(OptionA)
-		end
-	end)
-
-	RNS.RenderStepped:Connect(function()
-		if preview then
-			FurnitureServiceClient:UpdatePreview()
-		end
-
-		-- the selected item was sold or the house was cleared
-		if selectedModel and not selectedModel.Parent then
-			FurnitureServiceClient:ClearSelection()
-		end
-	end)
-
-	UIS.InputBegan:Connect(function(Input, Processed)
-		if Processed then
-			return
-		end
-
-		local active = preview ~= nil or editing
-
-		if INP_UTILS.IsPress(Input) then
-			if preview then
-				FurnitureServiceClient:Confirm()
-			elseif editing then
-				FurnitureServiceClient:Select()
-			end
-
-		elseif not active then
-			return
-
-		elseif Input.KeyCode == Enum.KeyCode.R then
-			FurnitureServiceClient:Rotate()
-
-		elseif Input.KeyCode == Enum.KeyCode.M then
-			FurnitureServiceClient:MoveSelected()
-
-		elseif Input.KeyCode == Enum.KeyCode.X or Input.KeyCode == Enum.KeyCode.Delete then
-			FurnitureServiceClient:RemoveSelected()
-
-		elseif Input.KeyCode == Enum.KeyCode.Escape then
-			if movingId then
-				FurnitureServiceClient:StopPlacement()
-			else
-				BLD_CSignals.ModeRequested:Fire('None')
-			end
-		end
-	end)
+	EFX_UTILS.PlaySound(SDS.Construction.Pop, GRD_UTILS.ToWorld(spot.Lot, Vector3.new(spot.X, 0, spot.Z)).Position)
+	RPS.Remotes.FurnitureService.Place:FireServer(GRD_UTILS.GetLotKey(spot.Lot), id, spot.X, spot.Z, rotation, spot.Free)
 end
 
 return FurnitureServiceClient

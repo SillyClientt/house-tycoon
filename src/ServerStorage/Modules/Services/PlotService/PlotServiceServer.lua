@@ -3,293 +3,322 @@ local PlotServiceServer = {}
 
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
-local WKS = game:GetService('Workspace')
 local SSG = game:GetService('ServerStorage')
+local WKS = game:GetService('Workspace')
 
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
-local LND_CONFIGS = require(RPS.Modules.Configs.LandConfigs)
+local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
+local PLT_SSignals = require(script.Parent.PlotServerSignals)
+local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
+local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
-local LND_UTILS = require(RPS.Modules.Utils.LandUtils)
-local STR_UTILS = require(RPS.Modules.Utils.StringUtils)
-local HSE_Server = require(SSG.Modules.Services.HouseService.HouseServiceServer)
-local ECN_Server = require(SSG.Modules.Services.EconomyService.EconomyServiceServer)
-local ATC_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
+local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
-local PLT_CONTAINER = require(script.Parent.PlotContainer)
+local CELL = PLT_CONFIGS.CellSize
+local HALF = PLT_CONFIGS.CellSize * PLT_CONFIGS.MaxCells / 2
 
-local remotes = RPS.Remotes.PlotService
+local playerPlots: {[Player]: Model} = {}
 
-local GOOD = Color3.fromRGB(90, 210, 120)
-local BAD = Color3.fromRGB(235, 80, 80)
+local colors = {
+	Error = Color3.fromRGB(255, 90, 90),
+	Good = Color3.fromRGB(90, 255, 120)
+}
 
-local lands: {BasePart} = {}
-local signs: {[Player]: BillboardGui} = {}
-local lastRequest: {[Player]: number} = {}
-
--- send a message to the player
-local function notify(Player: Player, Text: string, Color: Color3)
-	RPS.Remotes.InterfaceService.Notify:FireClient(Player, Text, Color)
+local function notify(Player: Player, Message: string, Color: Color3, Sound: string)
+	RPS.Remotes.InterfaceService.Notify:FireClient(Player, Message, Color, Sound)
 end
 
--- rate limit + data loaded
-local function checkRequest(Player: Player): boolean
-	local now = os.clock()
-
-	if now - (lastRequest[Player] or 0) < 0.4 or not DAT_Server:hasProfile(Player) then
+local function pay(Player: Player, Cost: number, Tag: string): boolean
+	if DAT_Server:get(Player, 'Dirhams') < Cost then
+		notify(Player, 'NOT ENOUGH DIRHAMS!', colors.Error, 'Error')
 		return false
 	end
 
-	lastRequest[Player] = now
+	if Cost > 0 then
+		ECN_SSignals.Deduct:Fire(Player, {Dirhams = Cost, Reputation = nil, Prestige = nil, Transaction = Enum.AnalyticsEconomyTransactionType.Gameplay}, Tag)
+	end
+
 	return true
 end
 
--- initialize plot service server-side
+local function setLabel(Holder: Instance, Text: string)
+	for _, label in Holder:GetDescendants() do
+		if label:IsA('TextLabel') and label.Name == 'Label' then
+			label.Text = Text
+		end
+	end
+end
+
+local function clearLot(Lot: Instance)
+	Lot:SetAttribute('Level', 1)
+
+	for story = 1, PLT_CONFIGS.MaxStories do
+		local storyLot = if story == 1 then Lot else Lot:FindFirstChild('Story'..story)
+		local builds = storyLot and storyLot:FindFirstChild('Builds')
+
+		if builds then
+			for _, folder in builds:GetChildren() do
+				folder:ClearAllChildren()
+			end
+		end
+	end
+end
+
+local function makeStories(Lot: Instance)
+	local area = Lot:FindFirstChild('Area') :: BasePart
+
+	for story = 2, PLT_CONFIGS.MaxStories do
+		if Lot:FindFirstChild('Story'..story) then
+			continue
+		end
+
+		local storyLot = Instance.new('Model')
+		storyLot.Name = 'Story'..story
+		storyLot:SetAttribute('Story', story)
+
+		local storyArea = area:Clone()
+		storyArea.CFrame = area.CFrame + Vector3.new(0, (story - 1) * BLD_CONFIGS.WallHeight, 0)
+		storyArea.Parent = storyLot
+
+		local builds = Instance.new('Folder')
+		builds.Name = 'Builds'
+		builds.Parent = storyLot
+
+		for _, name in {'Walls', 'Floors', 'Furniture', 'Roofs', 'Trims'} do
+			local folder = Instance.new('Folder')
+			folder.Name = name
+			folder.Parent = builds
+		end
+
+		storyLot.Parent = Lot
+	end
+end
+
 function PlotServiceServer:Init()
-	PlotServiceServer:BuildNeighborhood()
+	for _, plot in WKS.Plots:GetChildren() do
+		if not plot:IsA('Model') then
+			continue
+		end
 
-	PLS.PlayerAdded:Connect(function(Player)
-		PlotServiceServer:AssignPlot(Player)
-	end)
+		for _, lot in (plot:FindFirstChild('Lots') :: Folder):GetChildren() do
+			makeStories(lot)
+		end
 
-	for _, player in PLS:GetPlayers() do
-		task.spawn(function()
-			PlotServiceServer:AssignPlot(player)
+		local claimPrompt = plot:FindFirstChild('ClaimPad'):FindFirstChildOfClass('ProximityPrompt') :: ProximityPrompt
+		local roadPrompt = (plot:FindFirstChild('RoadSign') :: Model).PrimaryPart:FindFirstChildOfClass('ProximityPrompt') :: ProximityPrompt
+
+		claimPrompt.Triggered:Connect(function(Player)
+			PlotServiceServer:Claim(Player, plot)
 		end)
+
+		roadPrompt.Triggered:Connect(function(Player)
+			PlotServiceServer:UpgradeRoad(Player, plot)
+		end)
+
+		plot:SetAttribute('RoadLevel', 1)
+		PlotServiceServer:Refresh(plot)
 	end
 
-	PLS.PlayerRemoving:Connect(function(Player)
-		local land = PLT_CONTAINER[Player]
+	RPS.Remotes.PlotService.UpgradeLot.OnServerEvent:Connect(function(Player, LotName)
+		local plot = playerPlots[Player]
+		local lot = plot and typeof(LotName) == 'string' and (plot:FindFirstChild('Lots') :: Folder):FindFirstChild(LotName)
 
-		if land then
-			land:SetAttribute('Owner', nil)
+		if lot then
+			PlotServiceServer:UpgradeLot(Player, lot)
+		end
+	end)
+
+	PLS.PlayerRemoving:Connect(function(Player: Player)
+		PlotServiceServer:Release(Player)
+	end)
+end
+
+function PlotServiceServer:GetPlot(Player: Player): Model?
+	return playerPlots[Player]
+end
+
+function PlotServiceServer:GetLot(Player: Player, LotName: any): Model?
+	local plot = playerPlots[Player]
+
+	if not plot or typeof(LotName) ~= 'string' then
+		return nil
+	end
+
+	local parts = string.split(LotName, '/')
+	local lot = (plot:FindFirstChild('Lots') :: Folder):FindFirstChild(parts[1])
+
+	if not lot or not lot:IsA('Model') or lot:GetAttribute('Unlocked') ~= true or lot:GetAttribute('State') == 'Rented' then
+		return nil
+	end
+
+	local story = tonumber(parts[2])
+
+	if story and story > 1 then
+		return lot:FindFirstChild('Story'..story) :: Model?
+	end
+
+	return lot
+end
+
+function PlotServiceServer:Claim(Player: Player, Plot: Model)
+	if playerPlots[Player] then
+		notify(Player, 'YOU ALREADY HAVE A STREET!', colors.Error, 'Error')
+		return
+	end
+
+	if Plot:GetAttribute('Owner') then
+		notify(Player, 'SOMEBODY ALREADY LIVES HERE!', colors.Error, 'Error')
+		return
+	end
+
+	playerPlots[Player] = Plot
+
+	Plot:SetAttribute('Owner', Player.UserId)
+	Plot:SetAttribute('OwnerName', Player.DisplayName)
+	Plot:SetAttribute('RoadLevel', 1)
+
+	PlotServiceServer:Refresh(Plot)
+
+	notify(Player, 'WOOHOO! THIS STREET IS ALL YOURS!', colors.Good, 'ClaimPlot')
+	PLT_SSignals.Claimed:Fire(Player, Plot)
+end
+
+function PlotServiceServer:UpgradeRoad(Player: Player, Plot: Model)
+	if playerPlots[Player] ~= Plot then
+		return
+	end
+
+	local level = Plot:GetAttribute('RoadLevel') :: number
+	local nextRoad = PLT_CONFIGS.Roads[level + 1]
+
+	if not nextRoad or not pay(Player, nextRoad.Cost, 'Road') then
+		return
+	end
+
+	Plot:SetAttribute('RoadLevel', level + 1)
+	PlotServiceServer:Refresh(Plot)
+
+	notify(Player, 'NEW ROAD! MORE HOUSES TO BUILD!', colors.Good, 'ClaimReward')
+end
+
+function PlotServiceServer:UpgradeLot(Player: Player, Lot: Instance)
+	local plot = playerPlots[Player]
+
+	if not plot or not Lot:IsDescendantOf(plot) or Lot:GetAttribute('Unlocked') ~= true then
+		return
+	end
+
+	local level = Lot:GetAttribute('Level') :: number
+	local nextLot = PLT_CONFIGS.Lots[level + 1]
+
+	if not nextLot or not pay(Player, nextLot.Cost, 'Lot') then
+		return
+	end
+
+	Lot:SetAttribute('Level', level + 1)
+	PlotServiceServer:Refresh(plot)
+
+	notify(Player, 'YOUR YARD GOT BIGGER!', colors.Good, 'ClaimReward')
+end
+
+function PlotServiceServer:Release(Player: Player)
+	local plot = playerPlots[Player]
+
+	if not plot then
+		return
+	end
+
+	playerPlots[Player] = nil
+
+	PLT_SSignals.Released:Fire(plot, Player)
+
+	plot:SetAttribute('Owner', nil)
+	plot:SetAttribute('OwnerName', nil)
+	plot:SetAttribute('RoadLevel', 1)
+
+	for _, lot in (plot:FindFirstChild('Lots') :: Folder):GetChildren() do
+		clearLot(lot)
+	end
+
+	PlotServiceServer:Refresh(plot)
+end
+
+function PlotServiceServer:Refresh(Plot: Model)
+	local layout = PLT_CONFIGS.Layout
+	local origin = (Plot:FindFirstChild('Origin') :: BasePart).CFrame
+	local roadLevel = Plot:GetAttribute('RoadLevel') :: number
+	local ownerName = Plot:GetAttribute('OwnerName')
+
+	if ownerName then
+		setLabel(Plot:FindFirstChild('StreetSign') :: Instance, string.upper(ownerName)..'\'S STREET')
+	else
+		setLabel(Plot:FindFirstChild('StreetSign') :: Instance, 'CLAIM ME!')
+	end
+
+	for _, segment in (Plot:FindFirstChild('Road') :: Folder):GetChildren() do
+		local index = segment:GetAttribute('Segment') :: number
+		local unlocked = index <= roadLevel
+
+		for _, part in segment:GetDescendants() do
+			if not part:IsA('BasePart') then
+				continue
+			end
+
+			if part.Name == 'Asphalt' then
+				part.Color = unlocked and Color3.fromRGB(70, 70, 80) or Color3.fromRGB(150, 110, 70)
+				part.Material = unlocked and Enum.Material.Asphalt or Enum.Material.Ground
+			elseif part.Name == 'Line' then
+				part.Transparency = unlocked and 0 or 1
+			elseif part:IsDescendantOf(segment:FindFirstChild('Barrier') :: Instance) then
+				part.Transparency = index == roadLevel + 1 and 0 or 1
+				part.CanCollide = index == roadLevel + 1
+			end
+		end
+	end
+
+	local roadSign = Plot:FindFirstChild('RoadSign') :: Model
+	local nextRoad = PLT_CONFIGS.Roads[roadLevel + 1]
+	local signDistance = layout.PlazaDepth + roadLevel * layout.SegmentLength - 3
+	local signHeight = 3 + (roadSign.PrimaryPart :: BasePart).Size.Y / 2
+
+	roadSign:PivotTo(origin * CFrame.new(layout.RoadWidth / 2 + layout.SidewalkWidth + 5, signHeight, -signDistance) * CFrame.Angles(0, math.rad(180), 0))
+	roadSign:SetAttribute('Maxed', nextRoad == nil)
+
+	if nextRoad then
+		setLabel(roadSign, 'MORE ROAD!\n'..INT_UTILS.FormatNumber(nextRoad.Cost)..' DIRHAMS')
+	else
+		setLabel(roadSign, 'STREET MAXED!')
+	end
+
+	for _, lot in (Plot:FindFirstChild('Lots') :: Folder):GetChildren() do
+		local unlocked = (lot:GetAttribute('Segment') :: number) <= roadLevel
+		local level = lot:GetAttribute('Level') :: number
+		local cells = PLT_CONFIGS.Lots[level].Cells
+		local area = GRD_UTILS.GetArea(lot)
+		local ground = lot:FindFirstChild('Ground') :: BasePart
+		local board = lot:FindFirstChild('Board') :: BasePart
+		local nextLot = PLT_CONFIGS.Lots[level + 1]
+
+		lot:SetAttribute('Unlocked', unlocked)
+
+		ground.Size = Vector3.new(cells * CELL, 1, cells * CELL)
+		ground.CFrame = area.CFrame * CFrame.new(0, -0.5, -HALF + cells * CELL / 2)
+		ground.Transparency = unlocked and 0 or 1
+		ground.CanCollide = unlocked
+		ground.CanQuery = unlocked
+
+		board:SetAttribute('Maxed', nextLot == nil)
+
+		for _, part in board:GetDescendants() do
+			if part:IsA('BasePart') then
+				part.Transparency = unlocked and 0 or 1
+				part.CanCollide = unlocked
+			end
 		end
 
-		local sign = signs[Player]
-
-		if sign then
-			sign:Destroy()
-		end
-
-		PLT_CONTAINER[Player] = nil
-		signs[Player] = nil
-		lastRequest[Player] = nil
-	end)
-
-	remotes.BuyParcel.OnServerEvent:Connect(function(Player, Key)
-		PlotServiceServer:BuyParcel(Player, Key)
-	end)
-
-	remotes.UnlockLevel.OnServerEvent:Connect(function(Player)
-		PlotServiceServer:UnlockLevel(Player)
-	end)
-end
-
--- build the ground, roads and one land per player slot (Workspace.Plot)
-function PlotServiceServer:BuildNeighborhood()
-	local config = LND_CONFIGS.Neighborhood
-	local landSize = GRD_UTILS.LandStuds
-	local road = config.RoadWidth
-
-	local width = config.Columns * landSize + (config.Columns + 1) * road
-	local depth = config.Rows * landSize + (config.Rows + 1) * road
-
-	local folder = WKS:FindFirstChild('Plot')
-
-	if not folder then
-		folder = Instance.new('Folder')
-		folder.Name = 'Plot'
-		folder.Parent = WKS
+		board.Transparency = unlocked and 0 or 1
+		board.CanCollide = unlocked
 	end
-
-	assert(folder)
-
-	-- old plot parts are replaced by generated lands
-	folder:ClearAllChildren()
-
-	local ground = Instance.new('Part')
-	ground.Name = 'Ground'
-	ground.Anchored = true
-	ground.Material = Enum.Material.Asphalt
-	ground.Color = config.RoadColor
-	ground.Size = Vector3.new(width, 1, depth)
-	ground.CFrame = CFrame.new(config.Center - Vector3.new(0, 0.5, 0))
-	ground.TopSurface = Enum.SurfaceType.Smooth
-	ground.Parent = folder
-
-	local index = 0
-
-	for row = 0, config.Rows - 1 do
-		for column = 0, config.Columns - 1 do
-			index += 1
-
-			local x = config.Center.X - width / 2 + road + landSize / 2 + column * (landSize + road)
-			local z = config.Center.Z - depth / 2 + road + landSize / 2 + row * (landSize + road)
-
-			local land = Instance.new('Part')
-			land.Name = `Land{index}`
-			land.Anchored = true
-			land.Material = Enum.Material.Grass
-			land.Color = config.GrassColor
-			land.Size = Vector3.new(landSize, 1, landSize)
-			land.CFrame = CFrame.new(x, config.Center.Y + 0.2 - 0.5, z)
-			land.TopSurface = Enum.SurfaceType.Smooth
-			land.Parent = folder
-
-			table.insert(lands, land)
-		end
-	end
-end
-
--- every land part, in the order they are handed out
-function PlotServiceServer:GetLands(): {BasePart}
-	return lands
-end
-
--- give a player a free land and load it
-function PlotServiceServer:AssignPlot(Player: Player)
-	if PLT_CONTAINER[Player] then
-		return
-	end
-
-	local designated: BasePart?
-
-	for _, land in lands do
-		if land:GetAttribute('Owner') == nil then
-			designated = land
-			break
-		end
-	end
-
-	if not designated then
-		Player:Kick('No land available! Try another server.')
-		return
-	end
-
-	assert(designated)
-
-	designated:SetAttribute('Owner', Player.UserId)
-	PLT_CONTAINER[Player] = designated
-	Player:SetAttribute('Plot', designated.Name)
-
-	PlotServiceServer:CreateSign(Player, designated)
-
-	Player.CharacterAdded:Connect(function(Character)
-		PlotServiceServer:SpawnAtPlot(Player, Character)
-	end)
-
-	if Player.Character then
-		PlotServiceServer:SpawnAtPlot(Player, Player.Character)
-	end
-
-	HSE_Server:LoadLand(Player)
-end
-
--- move a character to the road in front of their land, next to their first parcel
-function PlotServiceServer:SpawnAtPlot(Player: Player, Character: Model)
-	local land = PLT_CONTAINER[Player]
-
-	if not land then
-		return
-	end
-
-	task.defer(function()
-		if not Character.Parent then
-			return
-		end
-
-		local origin = GRD_UTILS.GetOrigin(land)
-		local px = GRD_UTILS.ParseCellKey(LND_CONFIGS.StartParcel)
-		local parcelStuds = GRD_UTILS.LandStuds / LND_CONFIGS.ParcelGrid
-		local front = origin + Vector3.new((px + 0.5) * parcelStuds, 4, GRD_UTILS.LandStuds + 8)
-
-		Character:PivotTo(CFrame.lookAt(front, front - Vector3.new(0, 0, 1)))
-	end)
-end
-
--- show the owner's name at the front of the land
-function PlotServiceServer:CreateSign(Player: Player, Land: BasePart)
-	local attachment = Instance.new('Attachment')
-	attachment.Name = 'SignAttachment'
-	attachment.Position = Vector3.new(0, 12, Land.Size.Z / 2)
-	attachment.Parent = Land
-
-	local sign = Instance.new('BillboardGui')
-	sign.Name = 'OwnerSign'
-	sign.Size = UDim2.fromScale(16, 4)
-	sign.MaxDistance = 300
-	sign.Adornee = attachment
-	sign.Parent = attachment
-
-	local label = Instance.new('TextLabel')
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.4
-	label.Text = `{Player.DisplayName}'s Estate`
-	label.Parent = sign
-
-	signs[Player] = sign
-
-	sign.Destroying:Connect(function()
-		attachment:Destroy()
-	end)
-end
-
--- give a parcel (after paying cash or Robux)
-function PlotServiceServer:UnlockParcel(Player: Player, Key: string)
-	DAT_Server:set(Player, {'Parcels', Key}, true)
-	HSE_Server:RenderParcels(Player)
-
-	ATC_SSignals.LogJourney:Fire(Player, 'BoughtParcel')
-	notify(Player, 'New land unlocked!', GOOD)
-end
-
--- buy a parcel with cash
-function PlotServiceServer:BuyParcel(Player: Player, Key: any)
-	if typeof(Key) ~= 'string' or not checkRequest(Player) then
-		return
-	end
-
-	local parcels = DAT_Server:get(Player, 'Parcels')
-
-	if not LND_UTILS.CanBuyParcel(parcels, Key) then
-		notify(Player, 'You can only buy land next to land you own', BAD)
-		return
-	end
-
-	local price = LND_UTILS.GetNextPrice(parcels)
-
-	if not price or not ECN_Server:TryDeduct(Player, price, 'BuyParcel') then
-		return
-	end
-
-	PlotServiceServer:UnlockParcel(Player, Key)
-end
-
--- unlock the next floor
-function PlotServiceServer:UnlockLevel(Player: Player)
-	if not checkRequest(Player) then
-		return
-	end
-
-	local nextLevel = DAT_Server:get(Player, 'Levels') + 1
-	local config = LND_CONFIGS.Levels[nextLevel]
-
-	if not config then
-		notify(Player, 'All floors are unlocked', BAD)
-		return
-	end
-
-	if not ECN_Server:TryDeduct(Player, config.Cost, 'UnlockFloor') then
-		return
-	end
-
-	DAT_Server:set(Player, 'Levels', nextLevel)
-
-	ATC_SSignals.LogJourney:Fire(Player, `UnlockedLevel{nextLevel}`)
-	notify(Player, `{config.DisplayName} unlocked for {STR_UTILS.FormatCash(config.Cost)}! Place stairs to reach it.`, GOOD)
 end
 
 return PlotServiceServer

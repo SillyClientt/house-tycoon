@@ -4,8 +4,9 @@ local RPS = game:GetService('ReplicatedStorage')
 local Signal = require(RPS.Modules.Packages.Signal)
 
 local FurnitureClientSignals = {
-	-- id and item name of the selected furniture (nil when nothing is selected)
-	SelectionChanged = Signal() :: Signal.Signal<string?, string?>,
+	CatalogueToggled = Signal() :: Signal.Signal<>,
+	ItemSelected = Signal() :: Signal.Signal<string>,
+	PlacingChanged = Signal() :: Signal.Signal<string?>
 }
 
 return FurnitureClientSignals

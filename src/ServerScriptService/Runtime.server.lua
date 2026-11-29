@@ -1,19 +1,22 @@
 --!strict
 local SSG = game:GetService('ServerStorage')
+local RPS = game:GetService('ReplicatedStorage')
+local RNS = game:GetService('RunService')
 
-local services = SSG.Modules.Services
-
--- data has to start first, everything else reads it
-require(services.PlayerService.PlayerServiceServer):Init()
-
-require(services.AnalyticsService.AnalyticsServiceServer):Init()
-require(services.EconomyService.EconomyServiceServer):Init()
-require(services.HouseService.HouseServiceServer):Init()
-require(services.PlotService.PlotServiceServer):Init()
-require(services.MapService.MapServiceServer):Init()
-require(services.BuildService.BuildServiceServer):Init()
-require(services.FurnitureService.FurnitureServiceServer):Init()
-require(services.MarketService.MarketServiceServer):Init()
-require(services.CleaningService.CleaningServiceServer):Init()
-require(services.MonetizationService.MonetizationServiceServer):Init()
-require(services.TenantService.TenantServiceServer):Init()
+require(SSG.Modules.Services.EconomyService.EconomyServiceServer):Init()
+require(SSG.Modules.Services.PlayerService.PlayerServiceServer):Init()
+require(SSG.Modules.Services.PlotService.PlotServiceServer):Init()
+require(SSG.Modules.Services.BuildService.BuildServiceServer):Init()
+require(SSG.Modules.Services.FurnitureService.FurnitureServiceServer):Init()
+require(SSG.Modules.Services.HouseService.HouseServiceServer):Init()
+require(SSG.Modules.Services.ProfessionService.ProfessionServiceServer):Init()
+require(SSG.Modules.Services.EventService.EventServiceServer):Init()
+require(SSG.Modules.Services.SaveService.SaveServiceServer):Init()
+require(SSG.Modules.Services.ResidentService.ResidentServiceServer):Init()
+require(SSG.Modules.Services.DoorService.DoorServiceServer):Init()
+require(SSG.Modules.Services.StaffService.StaffServiceServer):Init()
+require(SSG.Modules.Services.GiftService.GiftServiceServer):Init()
+require(SSG.Modules.Services.StoreService.StoreServiceServer):Init()
+require(SSG.Modules.Services.DailyService.DailyServiceServer):Init()
+require(SSG.Modules.Services.SocialService.SocialServiceServer):Init()
+require(SSG.Modules.Services.SettingsService.SettingsServiceServer):Init()

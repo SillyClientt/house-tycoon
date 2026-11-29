@@ -1,791 +1,515 @@
 --!strict
 local FurnitureConfigs = {}
 
-local RPS = game:GetService('ReplicatedStorage')
-
-local CFG_TYPES = require(RPS.Modules.Types.ConfigTypes)
-
--- Every piece adds Price * ValueRate (default MarketConfigs.FurnitureValueRate) to its house.
--- Each item is built from its Shape (simple parts) unless a Model with the same
--- name exists in ReplicatedStorage.Furniture - then that model is used instead.
--- Offsets are from the bottom-centre of the item. The front of an item faces -Z.
-
-local WHITE = Color3.fromRGB(240, 240, 240)
-local OAK = Color3.fromRGB(176, 128, 84)
-local WALNUT = Color3.fromRGB(110, 74, 50)
-local FABRIC = Color3.fromRGB(96, 118, 150)
-local DARK = Color3.fromRGB(35, 35, 40)
-local STEEL = Color3.fromRGB(190, 195, 200)
-local GREEN = Color3.fromRGB(78, 140, 70)
-
-local GOLD = Color3.fromRGB(232, 190, 80)
-local MARBLE = Color3.fromRGB(240, 238, 232)
-local WARM_LIGHT = Color3.fromRGB(255, 236, 190)
-
-local WOOD = Enum.Material.Wood
-local CLOTH = Enum.Material.Fabric
-local METAL = Enum.Material.Metal
-
--- shorthand for one part of an item's shape
-local function part(
-	Size: Vector3,
-	Offset: Vector3,
-	Color: Color3,
-	Material: Enum.Material?,
-	Transparency: number?
-): CFG_TYPES.FurniturePartConfig
-	return {
-		Size = Size,
-		Offset = Offset,
-		Color = Color,
-		Material = Material,
-		Transparency = Transparency,
-	}
-end
-
--- a glowing part that also adds a PointLight
-local function light(Size: Vector3, Offset: Vector3, Color: Color3?): CFG_TYPES.FurniturePartConfig
-	return {
-		Size = Size,
-		Offset = Offset,
-		Color = Color or WARM_LIGHT,
-		Material = Enum.Material.Neon,
-		Light = true,
-	}
-end
-
--- stairs: an invisible ramp to walk on + visible steps (1 tile wide, 2 tiles long, one floor high)
-local function stairs(Color: Color3): {CFG_TYPES.FurniturePartConfig}
-	local list: {CFG_TYPES.FurniturePartConfig} = {
-		{
-			Size = Vector3.new(6, 14, 12),
-			Offset = Vector3.new(0, 7, 0),
-			Color = Color,
-			Transparency = 1,
-			Wedge = true,
-		},
-		part(Vector3.new(0.4, 14, 12), Vector3.new(-2.8, 7, 0), Color, WOOD),
-	}
-
-	for step = 1, 14 do
-		table.insert(list, {
-			Size = Vector3.new(5.6, 0.5, 1),
-			Offset = Vector3.new(0, step - 0.25, -6 + (12 / 14) * (step - 0.5)),
-			Color = Color,
-			Material = WOOD,
-			NoCollide = true,
-		})
-	end
-
-	return list
-end
-
--- four legs under a rectangular top
-local function legs(Width: number, Depth: number, Height: number, Color: Color3): {CFG_TYPES.FurniturePartConfig}
-	local x = Width / 2 - 0.25
-	local z = Depth / 2 - 0.25
-
-	return {
-		part(Vector3.new(0.4, Height, 0.4), Vector3.new(x, Height / 2, z), Color, WOOD),
-		part(Vector3.new(0.4, Height, 0.4), Vector3.new(-x, Height / 2, z), Color, WOOD),
-		part(Vector3.new(0.4, Height, 0.4), Vector3.new(x, Height / 2, -z), Color, WOOD),
-		part(Vector3.new(0.4, Height, 0.4), Vector3.new(-x, Height / 2, -z), Color, WOOD),
-	}
-end
-
--- join part lists into one shape
-local function shape(...: {CFG_TYPES.FurniturePartConfig}): {CFG_TYPES.FurniturePartConfig}
-	local result = {}
-
-	for _, list in {...} do
-		for _, item in list do
-			table.insert(result, item)
-		end
-	end
-
-	return result
-end
-
-local categories: {{Name: CFG_TYPES.FurnitureCategory, DisplayName: string}} = {
-	{Name = 'Bedroom', DisplayName = 'Bedroom'},
-	{Name = 'Bathroom', DisplayName = 'Bathroom'},
-	{Name = 'Kitchen', DisplayName = 'Kitchen'},
-	{Name = 'Living', DisplayName = 'Living'},
-	{Name = 'Dining', DisplayName = 'Dining'},
-	{Name = 'Office', DisplayName = 'Office'},
-	{Name = 'Laundry', DisplayName = 'Laundry'},
-	{Name = 'Lighting', DisplayName = 'Lights'},
-	{Name = 'Decor', DisplayName = 'Decor'},
-	{Name = 'Structure', DisplayName = 'Stairs'},
+FurnitureConfigs.Categories = {
+	{Id = 'Job', Name = 'MY JOBS'},
+	{Id = 'Build', Name = 'STAIRS'},
+	{Id = 'Living', Name = 'LIVING'},
+	{Id = 'Bedroom', Name = 'BEDROOM'},
+	{Id = 'Kitchen', Name = 'KITCHEN'},
+	{Id = 'Bathroom', Name = 'BATHROOM'},
+	{Id = 'Office', Name = 'OFFICE'},
+	{Id = 'Gym', Name = 'GYM'},
+	{Id = 'Lights', Name = 'LIGHTS'},
+	{Id = 'Decor', Name = 'DECOR'},
+	{Id = 'Fun', Name = 'FUN STUFF'},
+	{Id = 'Yard', Name = 'YARD'},
+	{Id = 'Premium', Name = 'PREMIUM'},
+	{Id = 'Season', Name = 'SEASONAL'}
 }
 
-FurnitureConfigs.Categories = categories
-
-local items: {[string]: CFG_TYPES.FurnitureConfig} = {
-	-- bedroom
-	SingleBed = {
-		DisplayName = 'Single Bed',
-		Category = 'Bedroom',
-		Order = 1,
-		Price = 250,
-		Footprint = Vector2.new(3.5, 7),
-		Room = 'Bedroom',
-		Shape = {
-			part(Vector3.new(3.5, 1.2, 7), Vector3.new(0, 0.6, 0), WALNUT, WOOD),
-			part(Vector3.new(3.2, 0.6, 6.6), Vector3.new(0, 1.5, 0), WHITE, CLOTH),
-			part(Vector3.new(3.3, 0.2, 4.2), Vector3.new(0, 1.9, -1.2), FABRIC, CLOTH),
-			part(Vector3.new(2.4, 0.4, 1.2), Vector3.new(0, 2, 2.6), WHITE, CLOTH),
-			part(Vector3.new(3.5, 3, 0.4), Vector3.new(0, 1.5, 3.3), WALNUT, WOOD),
-		},
-	},
-	DoubleBed = {
-		DisplayName = 'Double Bed',
-		Category = 'Bedroom',
-		Order = 2,
-		Price = 450,
-		Footprint = Vector2.new(5.5, 7),
-		Room = 'Bedroom',
-		Shape = {
-			part(Vector3.new(5.5, 1.2, 7), Vector3.new(0, 0.6, 0), WALNUT, WOOD),
-			part(Vector3.new(5.2, 0.6, 6.6), Vector3.new(0, 1.5, 0), WHITE, CLOTH),
-			part(Vector3.new(5.3, 0.2, 4.2), Vector3.new(0, 1.9, -1.2), FABRIC, CLOTH),
-			part(Vector3.new(2, 0.4, 1.2), Vector3.new(-1.3, 2, 2.6), WHITE, CLOTH),
-			part(Vector3.new(2, 0.4, 1.2), Vector3.new(1.3, 2, 2.6), WHITE, CLOTH),
-			part(Vector3.new(5.5, 3.4, 0.4), Vector3.new(0, 1.7, 3.3), WALNUT, WOOD),
-		},
-	},
-	Nightstand = {
-		DisplayName = 'Nightstand',
-		Category = 'Bedroom',
-		Order = 3,
-		Price = 60,
-		Footprint = Vector2.new(1.6, 1.6),
-		Shape = {
-			part(Vector3.new(1.6, 2, 1.6), Vector3.new(0, 1, 0), WALNUT, WOOD),
-			part(Vector3.new(1.2, 0.5, 0.05), Vector3.new(0, 1.3, -0.82), OAK, WOOD),
-		},
-	},
-	Wardrobe = {
-		DisplayName = 'Wardrobe',
-		Category = 'Bedroom',
-		Order = 4,
-		Price = 220,
-		Footprint = Vector2.new(4, 2),
-		Shape = {
-			part(Vector3.new(4, 7, 2), Vector3.new(0, 3.5, 0), WALNUT, WOOD),
-			part(Vector3.new(0.1, 6.4, 0.05), Vector3.new(0, 3.5, -1.02), DARK),
-		},
-	},
-
-	-- bathroom
-	Toilet = {
-		DisplayName = 'Toilet',
-		Category = 'Bathroom',
-		Order = 1,
-		Price = 150,
-		Footprint = Vector2.new(2, 3),
-		Room = 'Bathroom',
-		Shape = {
-			part(Vector3.new(1.4, 1.4, 1.8), Vector3.new(0, 0.7, -0.3), WHITE),
-			part(Vector3.new(1.8, 0.3, 2), Vector3.new(0, 1.55, -0.4), WHITE),
-			part(Vector3.new(1.8, 2, 0.8), Vector3.new(0, 2, 1.1), WHITE),
-		},
-	},
-	Sink = {
-		DisplayName = 'Bathroom Sink',
-		Category = 'Bathroom',
-		Order = 2,
-		Price = 120,
-		Footprint = Vector2.new(2.5, 1.8),
-		Shape = {
-			part(Vector3.new(2.5, 2.8, 1.8), Vector3.new(0, 1.4, 0), OAK, WOOD),
-			part(Vector3.new(2.2, 0.3, 1.4), Vector3.new(0, 2.95, 0), WHITE),
-			part(Vector3.new(0.2, 0.6, 0.2), Vector3.new(0, 3.4, 0.6), STEEL, METAL),
-		},
-	},
-	Shower = {
-		DisplayName = 'Shower',
-		Category = 'Bathroom',
-		Order = 3,
-		Price = 300,
-		Footprint = Vector2.new(4, 4),
-		Room = 'Bathroom',
-		Shape = {
-			part(Vector3.new(4, 0.3, 4), Vector3.new(0, 0.15, 0), WHITE),
-			part(Vector3.new(0.15, 7, 4), Vector3.new(-1.93, 3.8, 0), Color3.fromRGB(200, 230, 255), Enum.Material.Glass, 0.6),
-			part(Vector3.new(4, 7, 0.15), Vector3.new(0, 3.8, -1.93), Color3.fromRGB(200, 230, 255), Enum.Material.Glass, 0.6),
-			part(Vector3.new(0.6, 0.2, 0.6), Vector3.new(0, 7.2, 1.5), STEEL, METAL),
-		},
-	},
-	Bathtub = {
-		DisplayName = 'Bathtub',
-		Category = 'Bathroom',
-		Order = 4,
-		Price = 380,
-		Footprint = Vector2.new(3.5, 7),
-		Room = 'Bathroom',
-		Shape = {
-			part(Vector3.new(3.5, 2.2, 7), Vector3.new(0, 1.1, 0), WHITE),
-			part(Vector3.new(3, 0.2, 6.4), Vector3.new(0, 2.05, 0), Color3.fromRGB(120, 190, 230), Enum.Material.SmoothPlastic, 0.3),
-		},
-	},
-
-	-- kitchen
-	Fridge = {
-		DisplayName = 'Fridge',
-		Category = 'Kitchen',
-		Order = 1,
-		Price = 350,
-		Footprint = Vector2.new(3, 3),
-		Room = 'Kitchen',
-		Shape = {
-			part(Vector3.new(3, 7.5, 3), Vector3.new(0, 3.75, 0), STEEL, METAL),
-			part(Vector3.new(0.2, 2.5, 0.2), Vector3.new(1.1, 4.5, -1.6), DARK),
-			part(Vector3.new(3, 0.08, 0.05), Vector3.new(0, 5, -1.52), DARK),
-		},
-	},
-	Stove = {
-		DisplayName = 'Stove',
-		Category = 'Kitchen',
-		Order = 2,
-		Price = 300,
-		Footprint = Vector2.new(3, 3),
-		Room = 'Kitchen',
-		Shape = {
-			part(Vector3.new(3, 3, 3), Vector3.new(0, 1.5, 0), WHITE),
-			part(Vector3.new(3, 0.2, 3), Vector3.new(0, 3.1, 0), DARK),
-			part(Vector3.new(2.2, 1.4, 0.05), Vector3.new(0, 1.4, -1.52), DARK, Enum.Material.Glass),
-		},
-	},
-	Counter = {
-		DisplayName = 'Counter',
-		Category = 'Kitchen',
-		Order = 3,
-		Price = 140,
-		Footprint = Vector2.new(3, 3),
-		Shape = {
-			part(Vector3.new(3, 3, 3), Vector3.new(0, 1.5, 0), OAK, WOOD),
-			part(Vector3.new(3.1, 0.3, 3.1), Vector3.new(0, 3.15, 0), Color3.fromRGB(60, 60, 64), Enum.Material.Granite),
-		},
-	},
-	KitchenSink = {
-		DisplayName = 'Kitchen Sink',
-		Category = 'Kitchen',
-		Order = 4,
-		Price = 180,
-		Footprint = Vector2.new(3, 3),
-		Shape = {
-			part(Vector3.new(3, 3, 3), Vector3.new(0, 1.5, 0), OAK, WOOD),
-			part(Vector3.new(3.1, 0.3, 3.1), Vector3.new(0, 3.15, 0), Color3.fromRGB(60, 60, 64), Enum.Material.Granite),
-			part(Vector3.new(2, 0.1, 1.8), Vector3.new(0, 3.32, -0.2), STEEL, METAL),
-			part(Vector3.new(0.2, 0.8, 0.2), Vector3.new(0, 3.7, 1), STEEL, METAL),
-		},
-	},
-
-	-- living
-	Sofa = {
-		DisplayName = 'Sofa',
-		Category = 'Living',
-		Order = 1,
-		Price = 400,
-		Footprint = Vector2.new(7, 3),
-		Room = 'LivingRoom',
-		Shape = {
-			part(Vector3.new(7, 1.6, 3), Vector3.new(0, 0.8, 0), FABRIC, CLOTH),
-			part(Vector3.new(7, 2.2, 0.8), Vector3.new(0, 2.7, 1.1), FABRIC, CLOTH),
-			part(Vector3.new(0.8, 2.4, 3), Vector3.new(3.1, 1.2, 0), FABRIC, CLOTH),
-			part(Vector3.new(0.8, 2.4, 3), Vector3.new(-3.1, 1.2, 0), FABRIC, CLOTH),
-		},
-	},
-	Armchair = {
-		DisplayName = 'Armchair',
-		Category = 'Living',
-		Order = 2,
-		Price = 180,
-		Footprint = Vector2.new(3, 3),
-		Shape = {
-			part(Vector3.new(3, 1.6, 3), Vector3.new(0, 0.8, 0), FABRIC, CLOTH),
-			part(Vector3.new(3, 2.2, 0.7), Vector3.new(0, 2.7, 1.15), FABRIC, CLOTH),
-			part(Vector3.new(0.6, 2.4, 3), Vector3.new(1.2, 1.2, 0), FABRIC, CLOTH),
-			part(Vector3.new(0.6, 2.4, 3), Vector3.new(-1.2, 1.2, 0), FABRIC, CLOTH),
-		},
-	},
-	TV = {
-		DisplayName = 'TV',
-		Category = 'Living',
-		Order = 3,
-		Price = 500,
-		Footprint = Vector2.new(5, 1.6),
-		Room = 'LivingRoom',
-		Shape = {
-			part(Vector3.new(5, 2, 1.6), Vector3.new(0, 1, 0), WALNUT, WOOD),
-			part(Vector3.new(4.6, 2.8, 0.2), Vector3.new(0, 3.6, 0.3), DARK, Enum.Material.Glass),
-		},
-	},
-	CoffeeTable = {
-		DisplayName = 'Coffee Table',
-		Category = 'Living',
-		Order = 4,
-		Price = 120,
-		Footprint = Vector2.new(4, 2.5),
-		Shape = shape(
-			{part(Vector3.new(4, 0.3, 2.5), Vector3.new(0, 1.65, 0), OAK, WOOD)},
-			legs(4, 2.5, 1.5, WALNUT)
-		),
-	},
-
-	-- dining
-	DiningTable = {
-		DisplayName = 'Dining Table',
-		Category = 'Dining',
-		Order = 1,
-		Price = 300,
-		Footprint = Vector2.new(6, 4),
-		Room = 'DiningRoom',
-		Shape = shape(
-			{part(Vector3.new(6, 0.3, 4), Vector3.new(0, 3.15, 0), OAK, WOOD)},
-			legs(6, 4, 3, WALNUT)
-		),
-	},
-	Chair = {
-		DisplayName = 'Chair',
-		Category = 'Dining',
-		Order = 2,
-		Price = 60,
-		Footprint = Vector2.new(2.5, 2.5),
-		Shape = shape(
-			{
-				part(Vector3.new(2, 0.4, 2), Vector3.new(0, 1.8, 0), OAK, WOOD),
-				part(Vector3.new(2, 2.4, 0.4), Vector3.new(0, 3.2, 0.8), OAK, WOOD),
-			},
-			legs(2, 2, 1.6, WALNUT)
-		),
-	},
-
-	-- office
-	Desk = {
-		DisplayName = 'Desk',
-		Category = 'Office',
-		Order = 1,
-		Price = 250,
-		Footprint = Vector2.new(5, 2.5),
-		Room = 'Office',
-		Shape = {
-			part(Vector3.new(5, 0.3, 2.5), Vector3.new(0, 3.15, 0), OAK, WOOD),
-			part(Vector3.new(0.3, 3, 2.5), Vector3.new(2.35, 1.5, 0), WALNUT, WOOD),
-			part(Vector3.new(1.6, 3, 2.5), Vector3.new(-1.7, 1.5, 0), WALNUT, WOOD),
-		},
-	},
-	Bookshelf = {
-		DisplayName = 'Bookshelf',
-		Category = 'Office',
-		Order = 2,
-		Price = 200,
-		Footprint = Vector2.new(4, 1.5),
-		Shape = {
-			part(Vector3.new(4, 7, 1.5), Vector3.new(0, 3.5, 0), WALNUT, WOOD),
-			part(Vector3.new(3.4, 1.2, 0.05), Vector3.new(0, 1.5, -0.77), Color3.fromRGB(150, 60, 60)),
-			part(Vector3.new(3.4, 1.2, 0.05), Vector3.new(0, 3.5, -0.77), Color3.fromRGB(60, 90, 150)),
-			part(Vector3.new(3.4, 1.2, 0.05), Vector3.new(0, 5.5, -0.77), Color3.fromRGB(70, 130, 80)),
-		},
-	},
-
-	-- decor
-	Plant = {
-		DisplayName = 'Plant',
-		Category = 'Decor',
-		Order = 1,
-		Price = 40,
-		Footprint = Vector2.new(1.6, 1.6),
-		Shape = {
-			part(Vector3.new(1.4, 1.4, 1.4), Vector3.new(0, 0.7, 0), Color3.fromRGB(170, 95, 70), Enum.Material.Slate),
-			part(Vector3.new(2, 2.2, 2), Vector3.new(0, 2.5, 0), GREEN, Enum.Material.Grass),
-		},
-	},
-	Rug = {
-		DisplayName = 'Rug',
-		Category = 'Decor',
-		Order = 3,
-		Price = 80,
-		Footprint = Vector2.new(6, 4),
-		Flat = true,
-		Shape = {
-			part(Vector3.new(6, 0.05, 4), Vector3.new(0, 0.03, 0), Color3.fromRGB(150, 70, 70), CLOTH),
-		},
-	},
-
-	BunkBed = {
-		DisplayName = 'Bunk Bed',
-		Category = 'Bedroom',
-		Order = 5,
-		Price = 380,
-		Footprint = Vector2.new(3.5, 7),
-		Room = 'Bedroom',
-		Shape = {
-			part(Vector3.new(3.5, 0.8, 7), Vector3.new(0, 1, 0), WALNUT, WOOD),
-			part(Vector3.new(3.2, 0.5, 6.6), Vector3.new(0, 1.65, 0), FABRIC, CLOTH),
-			part(Vector3.new(3.5, 0.8, 7), Vector3.new(0, 4.6, 0), WALNUT, WOOD),
-			part(Vector3.new(3.2, 0.5, 6.6), Vector3.new(0, 5.25, 0), Color3.fromRGB(170, 90, 90), CLOTH),
-			part(Vector3.new(0.4, 6.5, 0.4), Vector3.new(1.55, 3.25, 3.3), WALNUT, WOOD),
-			part(Vector3.new(0.4, 6.5, 0.4), Vector3.new(-1.55, 3.25, 3.3), WALNUT, WOOD),
-			part(Vector3.new(0.4, 6.5, 0.4), Vector3.new(1.55, 3.25, -3.3), WALNUT, WOOD),
-			part(Vector3.new(0.4, 6.5, 0.4), Vector3.new(-1.55, 3.25, -3.3), WALNUT, WOOD),
-		},
-	},
-	Dresser = {
-		DisplayName = 'Dresser',
-		Category = 'Bedroom',
-		Order = 6,
-		Price = 160,
-		Footprint = Vector2.new(4, 1.8),
-		Shape = {
-			part(Vector3.new(4, 3.2, 1.8), Vector3.new(0, 1.6, 0), OAK, WOOD),
-			part(Vector3.new(3.6, 0.08, 0.05), Vector3.new(0, 1.1, -0.92), WALNUT),
-			part(Vector3.new(3.6, 0.08, 0.05), Vector3.new(0, 2.1, -0.92), WALNUT),
-		},
-	},
-	BathCabinet = {
-		DisplayName = 'Bath Cabinet',
-		Category = 'Bathroom',
-		Order = 5,
-		Price = 90,
-		Footprint = Vector2.new(2, 1.2),
-		Shape = {
-			part(Vector3.new(2, 4, 1.2), Vector3.new(0, 2, 0), WHITE),
-			part(Vector3.new(1.6, 1.6, 0.05), Vector3.new(0, 3, -0.62), Color3.fromRGB(200, 230, 255), Enum.Material.Glass),
-		},
-	},
-	Dishwasher = {
-		DisplayName = 'Dishwasher',
-		Category = 'Kitchen',
-		Order = 5,
-		Price = 220,
-		Footprint = Vector2.new(3, 3),
-		Shape = {
-			part(Vector3.new(3, 3, 3), Vector3.new(0, 1.5, 0), STEEL, METAL),
-			part(Vector3.new(3.1, 0.3, 3.1), Vector3.new(0, 3.15, 0), Color3.fromRGB(60, 60, 64), Enum.Material.Granite),
-			part(Vector3.new(2, 0.15, 0.1), Vector3.new(0, 2.6, -1.55), DARK),
-		},
-	},
-	KitchenIsland = {
-		DisplayName = 'Kitchen Island',
-		Category = 'Kitchen',
-		Order = 6,
-		Price = 320,
-		Footprint = Vector2.new(6, 3),
-		Shape = {
-			part(Vector3.new(5.6, 3, 2.6), Vector3.new(0, 1.5, 0), OAK, WOOD),
-			part(Vector3.new(6, 0.3, 3), Vector3.new(0, 3.15, 0), MARBLE, Enum.Material.Marble),
-		},
-	},
-	Fireplace = {
-		DisplayName = 'Fireplace',
-		Category = 'Living',
-		Order = 5,
-		Price = 600,
-		Footprint = Vector2.new(5, 1.8),
-		LightRange = 6,
-		Shape = {
-			part(Vector3.new(5, 5, 1.8), Vector3.new(0, 2.5, 0), Color3.fromRGB(150, 150, 145), Enum.Material.Cobblestone),
-			part(Vector3.new(2.6, 2, 0.2), Vector3.new(0, 1.3, -0.85), DARK),
-			light(Vector3.new(1.8, 0.8, 0.3), Vector3.new(0, 0.8, -0.8), Color3.fromRGB(255, 140, 60)),
-		},
-	},
-	BeanBag = {
-		DisplayName = 'Bean Bag',
-		Category = 'Living',
-		Order = 6,
-		Price = 70,
-		Footprint = Vector2.new(2.5, 2.5),
-		Shape = {
-			part(Vector3.new(2.5, 1.6, 2.5), Vector3.new(0, 0.8, 0), Color3.fromRGB(200, 110, 60), CLOTH),
-		},
-	},
-	BarStool = {
-		DisplayName = 'Bar Stool',
-		Category = 'Dining',
-		Order = 3,
-		Price = 50,
-		Footprint = Vector2.new(1.6, 1.6),
-		Shape = {
-			part(Vector3.new(0.3, 2.8, 0.3), Vector3.new(0, 1.4, 0), DARK, METAL),
-			part(Vector3.new(1.6, 0.3, 1.6), Vector3.new(0, 2.95, 0), Color3.fromRGB(170, 60, 60), CLOTH),
-			part(Vector3.new(1.2, 0.1, 1.2), Vector3.new(0, 0.05, 0), DARK, METAL),
-		},
-	},
-	Sideboard = {
-		DisplayName = 'Sideboard',
-		Category = 'Dining',
-		Order = 4,
-		Price = 180,
-		Footprint = Vector2.new(5, 1.6),
-		Shape = {
-			part(Vector3.new(5, 3, 1.6), Vector3.new(0, 1.8, 0), WALNUT, WOOD),
-			part(Vector3.new(0.3, 0.3, 1.4), Vector3.new(2.2, 0.15, 0), DARK),
-			part(Vector3.new(0.3, 0.3, 1.4), Vector3.new(-2.2, 0.15, 0), DARK),
-		},
-	},
-	OfficeChair = {
-		DisplayName = 'Office Chair',
-		Category = 'Office',
-		Order = 3,
-		Price = 110,
-		Footprint = Vector2.new(2.2, 2.2),
-		Shape = {
-			part(Vector3.new(1.6, 0.2, 1.6), Vector3.new(0, 0.1, 0), DARK, METAL),
-			part(Vector3.new(0.3, 1.6, 0.3), Vector3.new(0, 0.9, 0), DARK, METAL),
-			part(Vector3.new(2, 0.4, 2), Vector3.new(0, 1.9, 0), DARK, CLOTH),
-			part(Vector3.new(2, 2.4, 0.4), Vector3.new(0, 3.2, 0.8), DARK, CLOTH),
-		},
-	},
-	FilingCabinet = {
-		DisplayName = 'Filing Cabinet',
-		Category = 'Office',
-		Order = 4,
-		Price = 90,
-		Footprint = Vector2.new(1.6, 2),
-		Shape = {
-			part(Vector3.new(1.6, 4, 2), Vector3.new(0, 2, 0), STEEL, METAL),
-			part(Vector3.new(0.6, 0.1, 0.1), Vector3.new(0, 3.2, -1.02), DARK),
-			part(Vector3.new(0.6, 0.1, 0.1), Vector3.new(0, 1.8, -1.02), DARK),
-		},
-	},
-	Washer = {
-		DisplayName = 'Washing Machine',
-		Category = 'Laundry',
-		Order = 1,
-		Price = 260,
-		Footprint = Vector2.new(2.8, 2.8),
-		Room = 'Laundry',
-		Shape = {
-			part(Vector3.new(2.8, 3.4, 2.8), Vector3.new(0, 1.7, 0), WHITE),
-			part(Vector3.new(1.6, 1.6, 0.1), Vector3.new(0, 1.6, -1.42), Color3.fromRGB(120, 170, 210), Enum.Material.Glass),
-		},
-	},
-	Dryer = {
-		DisplayName = 'Dryer',
-		Category = 'Laundry',
-		Order = 2,
-		Price = 240,
-		Footprint = Vector2.new(2.8, 2.8),
-		Room = 'Laundry',
-		Shape = {
-			part(Vector3.new(2.8, 3.4, 2.8), Vector3.new(0, 1.7, 0), Color3.fromRGB(225, 225, 230)),
-			part(Vector3.new(1.6, 1.6, 0.1), Vector3.new(0, 1.6, -1.42), DARK, Enum.Material.Glass),
-		},
-	},
-	LaundryBasket = {
-		DisplayName = 'Laundry Basket',
-		Category = 'Laundry',
-		Order = 3,
-		Price = 40,
-		Footprint = Vector2.new(1.6, 1.6),
-		Shape = {
-			part(Vector3.new(1.6, 1.8, 1.6), Vector3.new(0, 0.9, 0), Color3.fromRGB(200, 180, 140), Enum.Material.Fabric),
-		},
-	},
-
-	-- lighting (LightRange = how far the light reaches on the floor, in studs)
-	CeilingLight = {
-		DisplayName = 'Ceiling Light',
-		Category = 'Lighting',
-		Order = 1,
-		Price = 120,
-		Footprint = Vector2.new(2, 2),
-		Flat = true,
-		LightRange = 14,
-		Shape = {
-			part(Vector3.new(0.2, 0.6, 0.2), Vector3.new(0, 13.2, 0), DARK, METAL),
-			light(Vector3.new(2, 0.3, 2), Vector3.new(0, 12.8, 0)),
-		},
-	},
-	FloorLamp = {
-		DisplayName = 'Floor Lamp',
-		Category = 'Lighting',
-		Order = 2,
-		Price = 90,
-		Footprint = Vector2.new(1.4, 1.4),
-		LightRange = 10,
-		Shape = {
-			part(Vector3.new(1.2, 0.2, 1.2), Vector3.new(0, 0.1, 0), DARK, METAL),
-			part(Vector3.new(0.3, 5, 0.3), Vector3.new(0, 2.7, 0), DARK, METAL),
-			light(Vector3.new(1.4, 1.2, 1.4), Vector3.new(0, 5.6, 0)),
-		},
-	},
-	TableLamp = {
-		DisplayName = 'Table Lamp',
-		Category = 'Lighting',
-		Order = 3,
-		Price = 60,
-		Footprint = Vector2.new(1.6, 1.6),
-		LightRange = 7,
-		Shape = {
-			part(Vector3.new(1.6, 2, 1.6), Vector3.new(0, 1, 0), OAK, WOOD),
-			part(Vector3.new(0.2, 0.8, 0.2), Vector3.new(0, 2.4, 0), DARK, METAL),
-			light(Vector3.new(1, 0.8, 1), Vector3.new(0, 3.2, 0)),
-		},
-	},
-
-	-- decor
-	BigPlant = {
-		DisplayName = 'Big Plant',
-		Category = 'Decor',
-		Order = 4,
-		Price = 90,
-		Footprint = Vector2.new(2, 2),
-		Shape = {
-			part(Vector3.new(1.8, 1.8, 1.8), Vector3.new(0, 0.9, 0), WHITE, Enum.Material.Slate),
-			part(Vector3.new(0.4, 2.5, 0.4), Vector3.new(0, 3, 0), WALNUT, WOOD),
-			part(Vector3.new(2.6, 2.6, 2.6), Vector3.new(0, 5, 0), GREEN, Enum.Material.Grass),
-		},
-	},
-	Clock = {
-		DisplayName = 'Grandfather Clock',
-		Category = 'Decor',
-		Order = 5,
-		Price = 150,
-		Footprint = Vector2.new(1.6, 1.2),
-		Shape = {
-			part(Vector3.new(1.6, 7, 1.2), Vector3.new(0, 3.5, 0), WALNUT, WOOD),
-			part(Vector3.new(1.1, 1.1, 0.05), Vector3.new(0, 5.8, -0.62), WHITE),
-		},
-	},
-	Aquarium = {
-		DisplayName = 'Aquarium',
-		Category = 'Decor',
-		Order = 6,
-		Price = 450,
-		Footprint = Vector2.new(4, 1.6),
-		LightRange = 5,
-		Shape = {
-			part(Vector3.new(4, 2.6, 1.6), Vector3.new(0, 1.3, 0), WALNUT, WOOD),
-			part(Vector3.new(4, 2.2, 1.6), Vector3.new(0, 3.7, 0), Color3.fromRGB(90, 170, 230), Enum.Material.Glass, 0.4),
-			light(Vector3.new(3.8, 0.2, 1.4), Vector3.new(0, 4.9, 0), Color3.fromRGB(150, 210, 255)),
-		},
-	},
-
-	-- structure
-	Stairs = {
-		DisplayName = 'Stairs',
-		Category = 'Structure',
-		Order = 1,
-		Price = 400,
-		Footprint = Vector2.new(6, 12),
-		CellAligned = true,
-		Stairs = true,
-		Shape = stairs(OAK),
-	},
-
-	-- premium (unlocked once with Robux, then bought with cash)
-	GoldenBed = {
-		DisplayName = 'Golden Bed',
-		Category = 'Bedroom',
-		Order = 20,
-		Price = 2000,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(5.5, 7),
-		Room = 'Bedroom',
-		Premium = {ProductId = 0, RobuxPrice = 99},
-		Shape = {
-			part(Vector3.new(5.5, 1.4, 7), Vector3.new(0, 0.7, 0), GOLD, Enum.Material.Foil),
-			part(Vector3.new(5.2, 0.6, 6.6), Vector3.new(0, 1.7, 0), WHITE, CLOTH),
-			part(Vector3.new(5.3, 0.2, 4.2), Vector3.new(0, 2.1, -1.2), Color3.fromRGB(140, 40, 60), CLOTH),
-			part(Vector3.new(5.5, 4.5, 0.5), Vector3.new(0, 2.25, 3.25), GOLD, Enum.Material.Foil),
-		},
-	},
-	Jacuzzi = {
-		DisplayName = 'Jacuzzi',
-		Category = 'Bathroom',
-		Order = 20,
-		Price = 2500,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(6, 6),
-		Room = 'Bathroom',
-		Premium = {ProductId = 0, RobuxPrice = 149},
-		Shape = {
-			part(Vector3.new(6, 2.4, 6), Vector3.new(0, 1.2, 0), MARBLE, Enum.Material.Marble),
-			part(Vector3.new(5.2, 0.2, 5.2), Vector3.new(0, 2.25, 0), Color3.fromRGB(110, 200, 240), Enum.Material.SmoothPlastic, 0.3),
-		},
-	},
-	GrandPiano = {
-		DisplayName = 'Grand Piano',
-		Category = 'Living',
-		Order = 20,
-		Price = 3000,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(5, 6),
-		Premium = {ProductId = 0, RobuxPrice = 199},
-		Shape = shape(
-			{
-				part(Vector3.new(5, 1.2, 6), Vector3.new(0, 2.8, 0), DARK),
-				part(Vector3.new(4.6, 0.3, 1), Vector3.new(0, 2.4, -2.8), WHITE),
-			},
-			legs(5, 6, 2.2, DARK)
-		),
-	},
-	Chandelier = {
-		DisplayName = 'Chandelier',
-		Category = 'Lighting',
-		Order = 20,
-		Price = 1500,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(3, 3),
-		Flat = true,
-		LightRange = 22,
-		Premium = {ProductId = 0, RobuxPrice = 99},
-		Shape = {
-			part(Vector3.new(0.2, 1.4, 0.2), Vector3.new(0, 12.8, 0), GOLD, Enum.Material.Foil),
-			part(Vector3.new(3, 0.3, 3), Vector3.new(0, 12, 0), GOLD, Enum.Material.Foil),
-			light(Vector3.new(2.2, 0.8, 2.2), Vector3.new(0, 11.5, 0)),
-		},
-	},
-
-	-- VIP gamepass set
-	VipSofa = {
-		DisplayName = 'VIP Sofa',
-		Category = 'Living',
-		Order = 30,
-		Price = 1500,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(8, 3.5),
-		Room = 'LivingRoom',
-		Vip = true,
-		Shape = {
-			part(Vector3.new(8, 1.6, 3.5), Vector3.new(0, 0.8, 0), Color3.fromRGB(120, 40, 160), CLOTH),
-			part(Vector3.new(8, 2.4, 0.8), Vector3.new(0, 2.8, 1.35), Color3.fromRGB(120, 40, 160), CLOTH),
-			part(Vector3.new(8.2, 0.2, 3.7), Vector3.new(0, 0.1, 0), GOLD, Enum.Material.Foil),
-		},
-	},
-	NeonSign = {
-		DisplayName = 'Neon Sign',
-		Category = 'Lighting',
-		Order = 30,
-		Price = 600,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(3, 1),
-		LightRange = 9,
-		Vip = true,
-		Shape = {
-			part(Vector3.new(0.3, 3, 0.3), Vector3.new(0, 1.5, 0), DARK, METAL),
-			light(Vector3.new(3, 1.4, 0.3), Vector3.new(0, 3.7, 0), Color3.fromRGB(255, 80, 200)),
-		},
-	},
-	MarbleStatue = {
-		DisplayName = 'Marble Statue',
-		Category = 'Decor',
-		Order = 30,
-		Price = 1200,
-		ValueRate = 1.6,
-		Footprint = Vector2.new(2.5, 2.5),
-		Vip = true,
-		Shape = {
-			part(Vector3.new(2.5, 1.5, 2.5), Vector3.new(0, 0.75, 0), MARBLE, Enum.Material.Marble),
-			part(Vector3.new(1.2, 4, 1.2), Vector3.new(0, 3.5, 0), MARBLE, Enum.Material.Marble),
-			part(Vector3.new(1.4, 1.4, 1.4), Vector3.new(0, 6.2, 0), MARBLE, Enum.Material.Marble),
-		},
-	},
+FurnitureConfigs.PriceFilters = {
+	{Id = 'All', Name = 'ALL', Min = 0, Max = math.huge},
+	{Id = 'Cheap', Name = 'UNDER 100', Min = 0, Max = 99},
+	{Id = 'Mid', Name = '100-250', Min = 100, Max = 250},
+	{Id = 'Pricey', Name = '250+', Min = 251, Max = math.huge}
 }
 
-FurnitureConfigs.Items = items
+FurnitureConfigs.Sorts = {
+	{Id = 'Default', Name = 'SORT: NORMAL'},
+	{Id = 'Cheapest', Name = 'SORT: CHEAP'},
+	{Id = 'Priciest', Name = 'SORT: PRICEY'},
+	{Id = 'Name', Name = 'SORT: A-Z'}
+}
+
+FurnitureConfigs.Items = {
+	Sofa = {Order = 1, Name = 'Comfy Sofa', Category = 'Living', Cost = 120},
+	Armchair = {Order = 2, Name = 'Armchair', Category = 'Living', Cost = 70},
+	CoffeeTable = {Order = 3, Name = 'Coffee Table', Category = 'Living', Cost = 50},
+	TV = {Order = 4, Name = 'Big TV', Category = 'Living', Cost = 200},
+	Bookshelf = {Order = 5, Name = 'Bookshelf', Category = 'Living', Cost = 90},
+	Rug = {Order = 6, Name = 'Round Rug', Category = 'Living', Cost = 30},
+	FloorLamp = {Order = 7, Name = 'Floor Lamp', Category = 'Living', Cost = 40},
+	Plant = {Order = 8, Name = 'Potted Plant', Category = 'Living', Cost = 25},
+
+	Bed = {Order = 1, Name = 'Cozy Bed', Category = 'Bedroom', Cost = 150},
+	BunkBed = {Order = 2, Name = 'Bunk Bed', Category = 'Bedroom', Cost = 220},
+	Nightstand = {Order = 3, Name = 'Nightstand', Category = 'Bedroom', Cost = 40},
+	Dresser = {Order = 4, Name = 'Dresser', Category = 'Bedroom', Cost = 80},
+	Wardrobe = {Order = 5, Name = 'Wardrobe', Category = 'Bedroom', Cost = 110},
+
+	Fridge = {Order = 1, Name = 'Fridge', Category = 'Kitchen', Cost = 160},
+	Stove = {Order = 2, Name = 'Stove', Category = 'Kitchen', Cost = 130},
+	Counter = {Order = 3, Name = 'Counter', Category = 'Kitchen', Cost = 60},
+	DiningTable = {Order = 4, Name = 'Dining Table', Category = 'Kitchen', Cost = 100},
+	Chair = {Order = 5, Name = 'Chair', Category = 'Kitchen', Cost = 30},
+
+	Toilet = {Order = 1, Name = 'Toilet', Category = 'Bathroom', Cost = 70},
+	Bathtub = {Order = 2, Name = 'Bubble Bath', Category = 'Bathroom', Cost = 150},
+	Sink = {Order = 3, Name = 'Sink', Category = 'Bathroom', Cost = 60},
+
+	Duck = {Order = 1, Name = 'Giant Duck', Category = 'Fun', Cost = 300},
+	Trampoline = {Order = 2, Name = 'Trampoline', Category = 'Fun', Cost = 250},
+	GamingPC = {Order = 3, Name = 'Gaming PC', Category = 'Fun', Cost = 400},
+	Aquarium = {Order = 4, Name = 'Fish Tank', Category = 'Fun', Cost = 180},
+
+	Kotatsu = {Order = 20, Name = 'Kotatsu', Category = 'Living', Cost = 140, Style = 'Japanese'},
+	Futon = {Order = 20, Name = 'Futon', Category = 'Bedroom', Cost = 90, Style = 'Japanese'},
+	Bonsai = {Order = 21, Name = 'Bonsai', Category = 'Living', Cost = 60, Style = 'Japanese'},
+	PaperLantern = {Order = 22, Name = 'Paper Lantern', Category = 'Living', Cost = 45, Style = 'Japanese'},
+
+	Divan = {Order = 23, Name = 'Divan Sofa', Category = 'Living', Cost = 150, Style = 'Turkish'},
+	TeaSet = {Order = 20, Name = 'Turkish Tea Set', Category = 'Kitchen', Cost = 70, Style = 'Turkish'},
+	MosaicLamp = {Order = 24, Name = 'Mosaic Lamp', Category = 'Living', Cost = 80, Style = 'Turkish'},
+
+	Majlis = {Order = 25, Name = 'Majlis Seating', Category = 'Living', Cost = 180, Style = 'Arab'},
+	Dallah = {Order = 21, Name = 'Dallah Coffee', Category = 'Kitchen', Cost = 60, Style = 'Arab'},
+	Mabkhara = {Order = 26, Name = 'Mabkhara', Category = 'Living', Cost = 50, Style = 'Arab'},
+	Fanoos = {Order = 27, Name = 'Fanoos Lantern', Category = 'Living', Cost = 55, Style = 'Arab'},
+
+	Recliner = {Order = 28, Name = 'Recliner', Category = 'Living', Cost = 110, Style = 'American'},
+	Fireplace = {Order = 29, Name = 'Fireplace', Category = 'Living', Cost = 220, Style = 'American'},
+	Grill = {Order = 20, Name = 'BBQ Grill', Category = 'Fun', Cost = 160, Style = 'American'},
+
+	Hammock = {Order = 21, Name = 'Hammock', Category = 'Bedroom', Cost = 90, Style = 'Mexican'},
+	Cactus = {Order = 30, Name = 'Cactus', Category = 'Living', Cost = 35, Style = 'Mexican'},
+	Talavera = {Order = 31, Name = 'Talavera Vase', Category = 'Living', Cost = 55, Style = 'Mexican'},
+
+	EggChair = {Order = 32, Name = 'Egg Chair', Category = 'Living', Cost = 130, Style = 'Scandinavian'},
+	FurRug = {Order = 33, Name = 'Fluffy Rug', Category = 'Living', Cost = 45, Style = 'Scandinavian'},
+	Candles = {Order = 34, Name = 'Hygge Candles', Category = 'Living', Cost = 30, Style = 'Scandinavian'},
+
+	FoldingScreen = {Order = 35, Name = 'Folding Screen', Category = 'Living', Cost = 100, Style = 'Chinese'},
+	RedLantern = {Order = 36, Name = 'Red Lantern', Category = 'Living', Cost = 45, Style = 'Chinese'},
+	TeaTable = {Order = 22, Name = 'Tea Table', Category = 'Kitchen', Cost = 90, Style = 'Chinese'},
+
+	Pouf = {Order = 37, Name = 'Pouf', Category = 'Living', Cost = 40, Style = 'Moroccan'},
+	BrassLantern = {Order = 38, Name = 'Brass Lantern', Category = 'Living', Cost = 60, Style = 'Moroccan'},
+	Tagine = {Order = 23, Name = 'Tagine', Category = 'Kitchen', Cost = 70, Style = 'Moroccan'},
+
+	Fan = {Order = 9, Name = 'Floor Fan', Category = 'Living', Cost = 35},
+	BeanBag = {Order = 10, Name = 'Bean Bag', Category = 'Living', Cost = 60},
+	GrandfatherClock = {Order = 11, Name = 'Grandpa Clock', Category = 'Living', Cost = 140},
+	SideTable = {Order = 12, Name = 'Side Table', Category = 'Living', Cost = 45},
+
+	Crib = {Order = 6, Name = 'Baby Crib', Category = 'Bedroom', Cost = 130},
+	Desk = {Order = 7, Name = 'Homework Desk', Category = 'Bedroom', Cost = 90},
+	DeskChair = {Order = 8, Name = 'Spinny Chair', Category = 'Bedroom', Cost = 60},
+	ToyBox = {Order = 9, Name = 'Toy Box', Category = 'Bedroom', Cost = 50},
+	TeddyBear = {Order = 10, Name = 'Teddy Bear', Category = 'Bedroom', Cost = 25},
+	Mirror = {Order = 11, Name = 'Tall Mirror', Category = 'Bedroom', Cost = 55},
+
+	Dishwasher = {Order = 6, Name = 'Dishwasher', Category = 'Kitchen', Cost = 120},
+	BarStool = {Order = 7, Name = 'Bar Stool', Category = 'Kitchen', Cost = 35},
+	KitchenIsland = {Order = 8, Name = 'Kitchen Island', Category = 'Kitchen', Cost = 190},
+	Microwave = {Order = 9, Name = 'Microwave', Category = 'Kitchen', Cost = 80},
+
+	WashingMachine = {Order = 4, Name = 'Washing Machine', Category = 'Bathroom', Cost = 130},
+	Shower = {Order = 5, Name = 'Rain Shower', Category = 'Bathroom', Cost = 170},
+	TowelRack = {Order = 6, Name = 'Towel Rack', Category = 'Bathroom', Cost = 35},
+
+	ArcadeMachine = {Order = 5, Name = 'Arcade Machine', Category = 'Fun', Cost = 350},
+	PoolTable = {Order = 6, Name = 'Pool Table', Category = 'Fun', Cost = 320},
+	BallPit = {Order = 7, Name = 'Ball Pit', Category = 'Fun', Cost = 280},
+	Slide = {Order = 8, Name = 'Big Slide', Category = 'Fun', Cost = 260},
+	Telescope = {Order = 9, Name = 'Star Telescope', Category = 'Fun', Cost = 150},
+
+	Mailbox = {Order = 1, Name = 'Mailbox', Category = 'Yard', Cost = 30},
+	PicketFence = {Order = 2, Name = 'Picket Fence', Category = 'Yard', Cost = 20},
+	FlowerBed = {Order = 3, Name = 'Flower Bed', Category = 'Yard', Cost = 40},
+	GardenGnome = {Order = 4, Name = 'Garden Gnome', Category = 'Yard', Cost = 25},
+	Bench = {Order = 5, Name = 'Park Bench', Category = 'Yard', Cost = 70},
+	Doghouse = {Order = 6, Name = 'Doghouse', Category = 'Yard', Cost = 110},
+	Swing = {Order = 7, Name = 'Swing Set', Category = 'Yard', Cost = 180},
+	Tree = {Order = 8, Name = 'Apple Tree', Category = 'Yard', Cost = 90},
+	SwimmingPool = {Order = 9, Name = 'Swimming Pool', Category = 'Yard', Cost = 450},
+
+	LavaLamp = {Order = 13, Name = 'Lava Lamp', Category = 'Living', Cost = 55},
+	Globe = {Order = 14, Name = 'World Globe', Category = 'Living', Cost = 75},
+	MassageChair = {Order = 15, Name = 'Massage Chair', Category = 'Living', Cost = 260},
+	RobotVacuum = {Order = 16, Name = 'Robot Vacuum', Category = 'Living', Cost = 120},
+	PrayerMat = {Order = 17, Name = 'Prayer Mat', Category = 'Living', Cost = 40},
+
+	CarBed = {Order = 12, Name = 'Race Car Bed', Category = 'Bedroom', Cost = 280},
+	CanopyBed = {Order = 13, Name = 'Princess Bed', Category = 'Bedroom', Cost = 300},
+	HamsterCage = {Order = 14, Name = 'Hamster Home', Category = 'Bedroom', Cost = 70},
+
+	CoffeeMachine = {Order = 10, Name = 'Coffee Machine', Category = 'Kitchen', Cost = 90},
+	PizzaOven = {Order = 11, Name = 'Pizza Oven', Category = 'Kitchen', Cost = 240},
+	WaterCooler = {Order = 12, Name = 'Water Cooler', Category = 'Kitchen', Cost = 60},
+	FruitBowl = {Order = 13, Name = 'Fruit Bowl', Category = 'Kitchen', Cost = 25},
+
+	Vanity = {Order = 7, Name = 'Glam Vanity', Category = 'Bathroom', Cost = 190},
+	LaundryBasket = {Order = 8, Name = 'Laundry Basket', Category = 'Bathroom', Cost = 25},
+
+	CatTree = {Order = 10, Name = 'Cat Tower', Category = 'Fun', Cost = 160},
+	PopcornMachine = {Order = 11, Name = 'Popcorn Cart', Category = 'Fun', Cost = 210},
+	VendingMachine = {Order = 12, Name = 'Snack Machine', Category = 'Fun', Cost = 300},
+	CampingTent = {Order = 13, Name = 'Camping Tent', Category = 'Fun', Cost = 150},
+
+	HotTub = {Order = 10, Name = 'Hot Tub', Category = 'Yard', Cost = 380},
+	BunnyHutch = {Order = 11, Name = 'Bunny Hutch', Category = 'Yard', Cost = 120},
+	BirdBath = {Order = 12, Name = 'Bird Bath', Category = 'Yard', Cost = 50},
+	LemonadeStand = {Order = 13, Name = 'Lemonade Stand', Category = 'Yard', Cost = 170},
+	Sandbox = {Order = 14, Name = 'Sandbox', Category = 'Yard', Cost = 90},
+	BasketballHoop = {Order = 15, Name = 'Hoop', Category = 'Yard', Cost = 140},
+
+	WoodStairs = {Order = 31, Name = 'Wooden Stairs', Category = 'Build', Cost = 150, Hole = true},
+	StoneStairs = {Order = 32, Name = 'Stone Stairs', Category = 'Build', Cost = 200, Hole = true},
+	GlassStairs = {Order = 33, Name = 'Glass Stairs', Category = 'Build', Cost = 280, Hole = true},
+	SpiralStairs = {Order = 34, Name = 'Spiral Stairs', Category = 'Build', Cost = 320, Hole = true},
+	Ladder = {Order = 35, Name = 'Ladder', Category = 'Build', Cost = 60, Hole = true},
+	Elevator = {Order = 36, Name = 'Elevator', Category = 'Build', Cost = 450, Elevator = true},
+
+	TableLamp = {Order = 31, Name = 'Table Lamp', Category = 'Lights', Cost = 40},
+	DeskLamp = {Order = 32, Name = 'Desk Lamp', Category = 'Lights', Cost = 35},
+	Chandelier = {Order = 33, Name = 'Crystal Chandelier', Category = 'Lights', Cost = 260},
+	CeilingLight = {Order = 34, Name = 'Ceiling Light', Category = 'Lights', Cost = 60},
+	NeonSign = {Order = 35, Name = 'Neon Heart', Category = 'Lights', Cost = 90},
+	StringLights = {Order = 36, Name = 'Fairy Lights', Category = 'Lights', Cost = 45},
+	StarLamp = {Order = 37, Name = 'Star Night Light', Category = 'Lights', Cost = 35},
+	MushroomLamp = {Order = 38, Name = 'Mushroom Lamp', Category = 'Lights', Cost = 50},
+	ArcLamp = {Order = 39, Name = 'Arc Lamp', Category = 'Lights', Cost = 80},
+	GardenLamp = {Order = 40, Name = 'Garden Lamp', Category = 'Lights', Cost = 50},
+	Spotlight = {Order = 41, Name = 'Spotlight', Category = 'Lights', Cost = 70},
+	CampLantern = {Order = 42, Name = 'Camping Lantern', Category = 'Lights', Cost = 30},
+
+	CornerSofa = {Order = 31, Name = 'Corner Sofa', Category = 'Living', Cost = 220},
+	LoveSeat = {Order = 32, Name = 'Love Seat', Category = 'Living', Cost = 100},
+	Sectional = {Order = 33, Name = 'Big Sectional', Category = 'Living', Cost = 260},
+	TVStand = {Order = 34, Name = 'TV Wall', Category = 'Living', Cost = 180},
+	RockingChair = {Order = 35, Name = 'Rocking Chair', Category = 'Living', Cost = 80},
+	Ottoman = {Order = 36, Name = 'Ottoman', Category = 'Living', Cost = 35},
+	Fishbowl = {Order = 37, Name = 'Fishbowl', Category = 'Living', Cost = 30},
+	TallPlant = {Order = 38, Name = 'Tall Plant', Category = 'Living', Cost = 40},
+	HangingPlant = {Order = 39, Name = 'Hanging Plant', Category = 'Living', Cost = 35},
+	SquareRug = {Order = 40, Name = 'Square Rug', Category = 'Living', Cost = 40},
+	FloorCushions = {Order = 41, Name = 'Floor Cushions', Category = 'Living', Cost = 50},
+	Bookcase = {Order = 42, Name = 'Bookcase', Category = 'Living', Cost = 110},
+
+	KingBed = {Order = 31, Name = 'King Bed', Category = 'Bedroom', Cost = 260},
+	SingleBed = {Order = 32, Name = 'Single Bed', Category = 'Bedroom', Cost = 100},
+	WaterBed = {Order = 33, Name = 'Water Bed', Category = 'Bedroom', Cost = 230},
+	LoftBed = {Order = 34, Name = 'Loft Bed', Category = 'Bedroom', Cost = 240},
+	RocketBed = {Order = 35, Name = 'Rocket Bed', Category = 'Bedroom', Cost = 320},
+	ClothesRack = {Order = 36, Name = 'Clothes Rack', Category = 'Bedroom', Cost = 60},
+	TreasureChest = {Order = 37, Name = 'Treasure Chest', Category = 'Bedroom', Cost = 70},
+	Dollhouse = {Order = 38, Name = 'Dollhouse', Category = 'Bedroom', Cost = 120},
+	Dino = {Order = 39, Name = 'Plush Dino', Category = 'Bedroom', Cost = 40},
+	RockingHorse = {Order = 40, Name = 'Rocking Horse', Category = 'Bedroom', Cost = 90},
+
+	Oven = {Order = 31, Name = 'Oven', Category = 'Kitchen', Cost = 140},
+	DoubleFridge = {Order = 32, Name = 'Double Fridge', Category = 'Kitchen', Cost = 260},
+	KitchenSink = {Order = 33, Name = 'Kitchen Sink', Category = 'Kitchen', Cost = 90},
+	Toaster = {Order = 34, Name = 'Toaster', Category = 'Kitchen', Cost = 20},
+	Blender = {Order = 35, Name = 'Blender', Category = 'Kitchen', Cost = 25},
+	CakeStand = {Order = 36, Name = 'Cake Stand', Category = 'Kitchen', Cost = 30},
+	Pantry = {Order = 37, Name = 'Pantry', Category = 'Kitchen', Cost = 120},
+	RoundTable = {Order = 38, Name = 'Round Table', Category = 'Kitchen', Cost = 110},
+	LongTable = {Order = 39, Name = 'Long Table', Category = 'Kitchen', Cost = 160},
+	HighChair = {Order = 40, Name = 'High Chair', Category = 'Kitchen', Cost = 45},
+
+	ClawTub = {Order = 31, Name = 'Claw Tub', Category = 'Bathroom', Cost = 200},
+	CornerShower = {Order = 32, Name = 'Corner Shower', Category = 'Bathroom', Cost = 180},
+	DoubleSink = {Order = 33, Name = 'Double Sink', Category = 'Bathroom', Cost = 140},
+	Dryer = {Order = 34, Name = 'Dryer', Category = 'Bathroom', Cost = 120},
+	IroningBoard = {Order = 35, Name = 'Ironing Board', Category = 'Bathroom', Cost = 30},
+	BathMat = {Order = 36, Name = 'Bath Mat', Category = 'Bathroom', Cost = 15},
+	MirrorCabinet = {Order = 37, Name = 'Mirror Cabinet', Category = 'Bathroom', Cost = 70},
+	RubberDucks = {Order = 38, Name = 'Rubber Ducks', Category = 'Bathroom', Cost = 15},
+
+	OfficeDesk = {Order = 31, Name = 'Office Desk', Category = 'Office', Cost = 140},
+	OfficeChair = {Order = 32, Name = 'Office Chair', Category = 'Office', Cost = 70},
+	ComputerDesk = {Order = 33, Name = 'Computer Desk', Category = 'Office', Cost = 250},
+	FilingCabinet = {Order = 34, Name = 'Filing Cabinet', Category = 'Office', Cost = 60},
+	Printer = {Order = 35, Name = 'Printer', Category = 'Office', Cost = 50},
+	Whiteboard = {Order = 36, Name = 'Whiteboard', Category = 'Office', Cost = 60},
+	DrawingTable = {Order = 37, Name = 'Drawing Table', Category = 'Office', Cost = 110},
+	Safe = {Order = 38, Name = 'Safe', Category = 'Office', Cost = 90},
+
+	Treadmill = {Order = 31, Name = 'Treadmill', Category = 'Gym', Cost = 220},
+	ExerciseBike = {Order = 32, Name = 'Exercise Bike', Category = 'Gym', Cost = 160},
+	WeightBench = {Order = 33, Name = 'Weight Bench', Category = 'Gym', Cost = 120},
+	DumbbellRack = {Order = 34, Name = 'Dumbbell Rack', Category = 'Gym', Cost = 90},
+	PunchingBag = {Order = 35, Name = 'Punching Bag', Category = 'Gym', Cost = 70},
+	YogaMat = {Order = 36, Name = 'Yoga Mat', Category = 'Gym', Cost = 20},
+
+	Foosball = {Order = 31, Name = 'Foosball Table', Category = 'Fun', Cost = 180},
+	AirHockey = {Order = 32, Name = 'Air Hockey', Category = 'Fun', Cost = 220},
+	ToyTrain = {Order = 33, Name = 'Toy Train', Category = 'Fun', Cost = 80},
+	PlayKitchen = {Order = 34, Name = 'Play Kitchen', Category = 'Fun', Cost = 90},
+	ArtTable = {Order = 35, Name = 'Art Table', Category = 'Fun', Cost = 70},
+	Easel = {Order = 36, Name = 'Paint Easel', Category = 'Fun', Cost = 50},
+	PuppetTheater = {Order = 37, Name = 'Puppet Theater', Category = 'Fun', Cost = 100},
+	Racetrack = {Order = 38, Name = 'Toy Racetrack', Category = 'Fun', Cost = 110},
+	ClimbingWall = {Order = 39, Name = 'Climbing Wall', Category = 'Fun', Cost = 200},
+
+	WallArt = {Order = 31, Name = 'Painting', Category = 'Decor', Cost = 60},
+	CuckooClock = {Order = 32, Name = 'Cuckoo Clock', Category = 'Decor', Cost = 35},
+	BigVase = {Order = 33, Name = 'Big Vase', Category = 'Decor', Cost = 45},
+	Sculpture = {Order = 34, Name = 'Gold Sculpture', Category = 'Decor', Cost = 120},
+	TrophyCase = {Order = 35, Name = 'Trophy Case', Category = 'Decor', Cost = 150},
+	CoatRack = {Order = 36, Name = 'Coat Rack', Category = 'Decor', Cost = 35},
+	ShoeRack = {Order = 37, Name = 'Shoe Rack', Category = 'Decor', Cost = 30},
+	UmbrellaStand = {Order = 38, Name = 'Umbrella Stand', Category = 'Decor', Cost = 20},
+	Terrarium = {Order = 39, Name = 'Terrarium', Category = 'Decor', Cost = 55},
+	BirdCage = {Order = 40, Name = 'Bird Cage', Category = 'Decor', Cost = 80},
+	PhotoFrames = {Order = 41, Name = 'Photo Frames', Category = 'Decor', Cost = 25},
+	WallShelf = {Order = 42, Name = 'Wall Shelf', Category = 'Decor', Cost = 30},
+
+	Car = {Order = 31, Name = 'Family Car', Category = 'Yard', Cost = 500},
+	Bicycle = {Order = 32, Name = 'Bicycle', Category = 'Yard', Cost = 70},
+	Workbench = {Order = 33, Name = 'Workbench', Category = 'Yard', Cost = 120},
+	ToolRack = {Order = 34, Name = 'Tool Rack', Category = 'Yard', Cost = 60},
+	PatioSet = {Order = 35, Name = 'Patio Set', Category = 'Yard', Cost = 140},
+	Parasol = {Order = 36, Name = 'Sun Umbrella', Category = 'Yard', Cost = 50},
+	SunLounger = {Order = 37, Name = 'Sun Lounger', Category = 'Yard', Cost = 70},
+	Fountain = {Order = 38, Name = 'Fountain', Category = 'Yard', Cost = 260},
+	Pond = {Order = 39, Name = 'Duck Pond', Category = 'Yard', Cost = 180},
+	VegetablePatch = {Order = 40, Name = 'Veggie Patch', Category = 'Yard', Cost = 60},
+	Hedge = {Order = 41, Name = 'Hedge', Category = 'Yard', Cost = 25},
+	Playhouse = {Order = 42, Name = 'Playhouse', Category = 'Yard', Cost = 300},
+	BouncyCastle = {Order = 43, Name = 'Bouncy Castle', Category = 'Yard', Cost = 350},
+	PalmTree = {Order = 44, Name = 'Palm Tree', Category = 'Yard', Cost = 120},
+	Firepit = {Order = 45, Name = 'Fire Pit', Category = 'Yard', Cost = 90},
+	SoccerGoal = {Order = 46, Name = 'Soccer Goal', Category = 'Yard', Cost = 80},
+
+	VelvetSofa = {Order = 100, Name = 'Velvet Sofa', Category = 'Living', Cost = 260, Room = 'Living', Pro = 'Villa', ProLevel = 2},
+	LeatherSofa = {Order = 101, Name = 'Leather Sofa', Category = 'Living', Cost = 240, Room = 'Living', Pro = 'Family', ProLevel = 3},
+	ModernSofa = {Order = 102, Name = 'Modern Sofa', Category = 'Living', Cost = 200, Room = 'Living'},
+	CandySofa = {Order = 103, Name = 'Candy Sofa', Category = 'Living', Cost = 180, Room = 'Living', Pro = 'Cottage', ProLevel = 2},
+	ChesterSofa = {Order = 104, Name = 'Chester Sofa', Category = 'Living', Cost = 320, Room = 'Living', Pro = 'Mansion', ProLevel = 3},
+	Daybed = {Order = 105, Name = 'Daybed', Category = 'Living', Cost = 150, Room = 'Living'},
+	MiniSofa = {Order = 106, Name = 'Mini Sofa', Category = 'Living', Cost = 90, Room = 'Living', Pro = 'Hut', ProLevel = 2},
+	RoyalSofa = {Order = 107, Name = 'Royal Sofa', Category = 'Living', Cost = 600, Room = 'Living', Pro = 'Palace', ProLevel = 3},
+	MajlisSet = {Order = 108, Name = 'Majlis Floor Seats', Category = 'Living', Cost = 220, Room = 'Living', Pro = 'Villa', ProLevel = 4},
+	WingChair = {Order = 109, Name = 'Wing Chair', Category = 'Living', Cost = 110, Pro = 'Family', ProLevel = 2},
+	PodChair = {Order = 110, Name = 'Hanging Pod Chair', Category = 'Living', Cost = 190, Pro = 'Villa', ProLevel = 3},
+	BigBeanBag = {Order = 111, Name = 'Big Bean Bag', Category = 'Living', Cost = 60},
+	LoungeChair = {Order = 112, Name = 'Lounge Chair', Category = 'Living', Cost = 95},
+	GlassCoffeeTable = {Order = 113, Name = 'Glass Coffee Table', Category = 'Living', Cost = 120, Pro = 'Mansion', ProLevel = 2},
+	RoundCoffeeTable = {Order = 114, Name = 'Round Coffee Table', Category = 'Living', Cost = 70},
+	MarbleCoffeeTable = {Order = 115, Name = 'Marble Coffee Table', Category = 'Living', Cost = 260, Pro = 'Palace', ProLevel = 2},
+	LowTable = {Order = 116, Name = 'Low Wooden Table', Category = 'Living', Cost = 55},
+	Sideboard = {Order = 117, Name = 'Sideboard', Category = 'Living', Cost = 140},
+	DisplayCabinet = {Order = 118, Name = 'Display Cabinet', Category = 'Living', Cost = 230, Pro = 'Mansion', ProLevel = 4},
+	TallShelf = {Order = 119, Name = 'Tall Shelf', Category = 'Living', Cost = 120},
+	MediaWall = {Order = 120, Name = 'Media Wall', Category = 'Living', Cost = 420, Room = 'Living', Pro = 'Mansion', ProLevel = 5},
+	LivingRug = {Order = 121, Name = 'Living Room Rug', Category = 'Living', Cost = 60},
+	StripeRug = {Order = 122, Name = 'Striped Rug', Category = 'Living', Cost = 45},
+	PersianRug = {Order = 123, Name = 'Patterned Rug', Category = 'Living', Cost = 160, Pro = 'Palace', ProLevel = 4},
+	DoubleBed = {Order = 100, Name = 'Double Bed', Category = 'Bedroom', Cost = 180, Room = 'Bedroom'},
+	RoyalCanopyBed = {Order = 101, Name = 'Royal Canopy Bed', Category = 'Bedroom', Cost = 650, Room = 'Bedroom', Pro = 'Palace', ProLevel = 2},
+	PrincessBed = {Order = 102, Name = 'Princess Bed', Category = 'Bedroom', Cost = 380, Room = 'Bedroom', Pro = 'Family', ProLevel = 4},
+	CloudBed = {Order = 103, Name = 'Cloud Bed', Category = 'Bedroom', Cost = 420, Room = 'Bedroom', Pro = 'Free', ProLevel = 3},
+	TripleBunk = {Order = 104, Name = 'Bunk Bed Deluxe', Category = 'Bedroom', Cost = 300, Room = 'Bedroom', Pro = 'Family', ProLevel = 2},
+	TreehouseBed = {Order = 105, Name = 'Treehouse Bed', Category = 'Bedroom', Cost = 450, Room = 'Bedroom', Pro = 'Free', ProLevel = 5},
+	BabyCrib = {Order = 106, Name = 'Baby Crib', Category = 'Bedroom', Cost = 120, Room = 'Bedroom'},
+	PlatformBed = {Order = 107, Name = 'Platform Bed', Category = 'Bedroom', Cost = 160, Room = 'Bedroom', Pro = 'Cottage', ProLevel = 3},
+	CampBed = {Order = 108, Name = 'Little Cot', Category = 'Bedroom', Cost = 70, Room = 'Bedroom', Pro = 'Hut', ProLevel = 3},
+	MirrorWardrobe = {Order = 109, Name = 'Big Wardrobe', Category = 'Bedroom', Cost = 190},
+	KidsDresser = {Order = 110, Name = 'Kids Dresser', Category = 'Bedroom', Cost = 90},
+	ChestOfDrawers = {Order = 111, Name = 'Chest of Drawers', Category = 'Bedroom', Cost = 120},
+	VanityDesk = {Order = 112, Name = 'Vanity Desk', Category = 'Bedroom', Cost = 210, Pro = 'Villa', ProLevel = 2},
+	StandMirror = {Order = 113, Name = 'Standing Mirror', Category = 'Bedroom', Cost = 80},
+	BedsideCabinet = {Order = 114, Name = 'Bedside Cabinet', Category = 'Bedroom', Cost = 45},
+	GiantTeddy = {Order = 115, Name = 'Giant Teddy', Category = 'Bedroom', Cost = 140},
+	KidsTent = {Order = 116, Name = 'Play Tent', Category = 'Bedroom', Cost = 90},
+	StarRug = {Order = 117, Name = 'Starry Rug', Category = 'Bedroom', Cost = 50},
+	BedroomRug = {Order = 118, Name = 'Fluffy Rug', Category = 'Bedroom', Cost = 40},
+	KitchenCounter2 = {Order = 100, Name = 'Marble Counter', Category = 'Kitchen', Cost = 140, Room = 'Kitchen'},
+	WoodCounter = {Order = 101, Name = 'Wooden Counter', Category = 'Kitchen', Cost = 100},
+	LongCounter = {Order = 102, Name = 'Long Counter', Category = 'Kitchen', Cost = 220, Pro = 'Family', ProLevel = 3},
+	MarbleIsland = {Order = 103, Name = 'Marble Island', Category = 'Kitchen', Cost = 360, Room = 'Kitchen', Pro = 'Mansion', ProLevel = 2},
+	TallFridge = {Order = 104, Name = 'Tall Fridge', Category = 'Kitchen', Cost = 180, Room = 'Kitchen'},
+	RetroFridge = {Order = 105, Name = 'Retro Fridge', Category = 'Kitchen', Cost = 160, Room = 'Kitchen', Pro = 'Cottage', ProLevel = 4},
+	Dishwasher2 = {Order = 106, Name = 'Dish Washer', Category = 'Kitchen', Cost = 140},
+	PantryShelf = {Order = 107, Name = 'Pantry Shelf', Category = 'Kitchen', Cost = 110},
+	KitchenTable = {Order = 108, Name = 'Kitchen Table', Category = 'Kitchen', Cost = 90, Room = 'Dining'},
+	BistroTable = {Order = 109, Name = 'Bistro Table', Category = 'Kitchen', Cost = 70, Room = 'Dining'},
+	GlassDiningTable = {Order = 110, Name = 'Glass Dining Table', Category = 'Kitchen', Cost = 240, Room = 'Dining', Pro = 'Villa', ProLevel = 3},
+	BanquetTable = {Order = 111, Name = 'Banquet Table', Category = 'Kitchen', Cost = 480, Room = 'Dining', Pro = 'Palace', ProLevel = 5},
+	DiningChair = {Order = 112, Name = 'Dining Chair', Category = 'Kitchen', Cost = 35},
+	WhiteChair = {Order = 113, Name = 'White Chair', Category = 'Kitchen', Cost = 40},
+	BarStool2 = {Order = 114, Name = 'Tall Stool', Category = 'Kitchen', Cost = 30},
+	SpiceShelf = {Order = 115, Name = 'Spice Shelf', Category = 'Kitchen', Cost = 50},
+	Jacuzzi = {Order = 100, Name = 'Jacuzzi', Category = 'Bathroom', Cost = 520, Room = 'Bathroom', Pro = 'Mansion', ProLevel = 3},
+	PedestalSink = {Order = 101, Name = 'Pedestal Sink', Category = 'Bathroom', Cost = 80},
+	ModernToilet = {Order = 102, Name = 'Modern Toilet', Category = 'Bathroom', Cost = 110, Room = 'Bathroom'},
+	GoldToilet = {Order = 103, Name = 'Gold Toilet', Category = 'Bathroom', Cost = 400, Room = 'Bathroom', Pro = 'Palace', ProLevel = 3},
+	GlassShower = {Order = 104, Name = 'Glass Shower', Category = 'Bathroom', Cost = 240, Room = 'Bathroom', Pro = 'Villa', ProLevel = 2},
+	TiledShower = {Order = 105, Name = 'Tiled Shower', Category = 'Bathroom', Cost = 180, Room = 'Bathroom'},
+	Sauna = {Order = 106, Name = 'Little Sauna', Category = 'Bathroom', Cost = 450, Pro = 'Mansion', ProLevel = 6},
+	TowelStack = {Order = 107, Name = 'Towel Stack', Category = 'Bathroom', Cost = 25},
+	BathVanity = {Order = 108, Name = 'Bath Vanity', Category = 'Bathroom', Cost = 200, Pro = 'Family', ProLevel = 3},
+	RoundBath = {Order = 109, Name = 'Round Bath', Category = 'Bathroom', Cost = 300, Room = 'Bathroom', Pro = 'Villa', ProLevel = 5},
+	BathRug = {Order = 110, Name = 'Bath Rug', Category = 'Bathroom', Cost = 25},
+	StandingDesk = {Order = 100, Name = 'Standing Desk', Category = 'Office', Cost = 260, Room = 'Office', Pro = 'Villa', ProLevel = 2},
+	WoodDesk = {Order = 101, Name = 'Wooden Desk', Category = 'Office', Cost = 130, Room = 'Office'},
+	ExecutiveDesk = {Order = 102, Name = 'Big Boss Desk', Category = 'Office', Cost = 480, Room = 'Office', Pro = 'Palace', ProLevel = 2},
+	KidsDesk = {Order = 103, Name = 'Kids Desk', Category = 'Office', Cost = 70, Room = 'Office'},
+	GamingChair = {Order = 104, Name = 'Gaming Chair', Category = 'Office', Cost = 180, Pro = 'Free', ProLevel = 2},
+	BlueGamingChair = {Order = 105, Name = 'Blue Gaming Chair', Category = 'Office', Cost = 180},
+	ServerRack = {Order = 106, Name = 'Computer Tower', Category = 'Office', Cost = 380, Room = 'Office', Pro = 'Mansion', ProLevel = 4},
+	Noticeboard = {Order = 107, Name = 'Notice Board', Category = 'Office', Cost = 45},
+	Bookcase2 = {Order = 108, Name = 'Office Bookcase', Category = 'Office', Cost = 150},
+	LibraryWall = {Order = 109, Name = 'Library Wall', Category = 'Office', Cost = 360, Pro = 'Palace', ProLevel = 4},
+	ReadingChair = {Order = 110, Name = 'Reading Chair', Category = 'Office', Cost = 100},
+	OfficeRug = {Order = 111, Name = 'Office Rug', Category = 'Office', Cost = 40},
+	RowingMachine = {Order = 100, Name = 'Rowing Machine', Category = 'Gym', Cost = 220, Room = 'Gym'},
+	SquatRack = {Order = 101, Name = 'Squat Rack', Category = 'Gym', Cost = 300, Room = 'Gym', Pro = 'Mansion', ProLevel = 2},
+	Kettlebells = {Order = 102, Name = 'Kettlebells', Category = 'Gym', Cost = 60, Room = 'Gym'},
+	BalanceBall = {Order = 103, Name = 'Balance Ball', Category = 'Gym', Cost = 30},
+	PullUpBar = {Order = 104, Name = 'Pull-Up Bar', Category = 'Gym', Cost = 90, Room = 'Gym'},
+	BoxingRing = {Order = 105, Name = 'Boxing Ring', Category = 'Gym', Cost = 700, Room = 'Gym', Pro = 'Palace', ProLevel = 6},
+	GymFloor = {Order = 106, Name = 'Gym Floor Mat', Category = 'Gym', Cost = 60},
+	FoamRollers = {Order = 107, Name = 'Foam Rollers', Category = 'Gym', Cost = 40},
+	GymLockers = {Order = 108, Name = 'Lockers', Category = 'Gym', Cost = 160},
+	PendantTrio = {Order = 100, Name = 'Pendant Lights', Category = 'Lights', Cost = 120, Pro = 'Villa', ProLevel = 2},
+	GoldPendants = {Order = 101, Name = 'Gold Pendants', Category = 'Lights', Cost = 220, Pro = 'Palace', ProLevel = 2},
+	FanousLamp = {Order = 102, Name = 'Fanous Lamp', Category = 'Lights', Cost = 90},
+	BlueFanous = {Order = 103, Name = 'Blue Fanous', Category = 'Lights', Cost = 90},
+	LavaLamp2 = {Order = 104, Name = 'Lava Lamp', Category = 'Lights', Cost = 50},
+	MoonLight = {Order = 105, Name = 'Crescent Light', Category = 'Lights', Cost = 110},
+	TikiTorch = {Order = 106, Name = 'Tiki Torch', Category = 'Lights', Cost = 40},
+	PaperBall = {Order = 107, Name = 'Paper Ball Lamp', Category = 'Lights', Cost = 60},
+	NeonTube = {Order = 108, Name = 'Neon Tube', Category = 'Lights', Cost = 70},
+	BlueNeonTube = {Order = 109, Name = 'Blue Neon Tube', Category = 'Lights', Cost = 70},
+	MoonOrb = {Order = 110, Name = 'Moon Orb Lamp', Category = 'Lights', Cost = 80},
+	FairyCurtain = {Order = 111, Name = 'Fairy Light Curtain', Category = 'Lights', Cost = 100, Pro = 'Free', ProLevel = 2},
+	RainbowCurtain = {Order = 112, Name = 'Rainbow Lights', Category = 'Lights', Cost = 120, Pro = 'Cottage', ProLevel = 3},
+	FloorShadeLamp = {Order = 113, Name = 'Shade Lamp', Category = 'Lights', Cost = 55},
+	TealFloorLamp = {Order = 114, Name = 'Teal Floor Lamp', Category = 'Lights', Cost = 55},
+	SunsetArt = {Order = 100, Name = 'Sunset Painting', Category = 'Decor', Cost = 80},
+	OceanArt = {Order = 101, Name = 'Ocean Painting', Category = 'Decor', Cost = 80},
+	Calligraphy = {Order = 102, Name = 'Calligraphy Art', Category = 'Decor', Cost = 120},
+	WallClock = {Order = 103, Name = 'Wall Clock', Category = 'Decor', Cost = 60},
+	TallVase = {Order = 104, Name = 'Tall Vase', Category = 'Decor', Cost = 70},
+	GoldVase = {Order = 105, Name = 'Gold Vase', Category = 'Decor', Cost = 180, Pro = 'Palace', ProLevel = 2},
+	Bust = {Order = 106, Name = 'Marble Bust', Category = 'Decor', Cost = 240, Pro = 'Mansion', ProLevel = 3},
+	BookPile = {Order = 107, Name = 'Book Pile', Category = 'Decor', Cost = 30},
+	BalloonBunch = {Order = 108, Name = 'Balloons', Category = 'Decor', Cost = 40},
+	GiftPile = {Order = 109, Name = 'Gift Boxes', Category = 'Decor', Cost = 60},
+	CandleSet = {Order = 110, Name = 'Candle Set', Category = 'Decor', Cost = 35},
+	WelcomeSign = {Order = 111, Name = 'Welcome Sign', Category = 'Decor', Cost = 40},
+	FloorVase = {Order = 112, Name = 'Floor Vase', Category = 'Decor', Cost = 90},
+	Topiary = {Order = 113, Name = 'Topiary', Category = 'Decor', Cost = 70, Pro = 'Villa', ProLevel = 3},
+	RoundBush = {Order = 114, Name = 'Round Bush Pot', Category = 'Decor', Cost = 35},
+	PotCactus = {Order = 115, Name = 'Potted Cactus', Category = 'Decor', Cost = 30},
+	FlowerPot = {Order = 116, Name = 'Flower Pot', Category = 'Decor', Cost = 30},
+	Bamboo = {Order = 117, Name = 'Bamboo Pot', Category = 'Decor', Cost = 50},
+	Monstera = {Order = 118, Name = 'Big Leaf Plant', Category = 'Decor', Cost = 60},
+	IndoorTree = {Order = 119, Name = 'Indoor Tree', Category = 'Decor', Cost = 110, Pro = 'Mansion', ProLevel = 2},
+	BlueVase = {Order = 120, Name = 'Blue Vase', Category = 'Decor', Cost = 40},
+	WallMirror = {Order = 121, Name = 'Round Mirror', Category = 'Decor', Cost = 70},
+	GoldTrophy = {Order = 122, Name = 'Gold Trophy', Category = 'Decor', Cost = 0, Prize = true},
+	SilverTrophy = {Order = 123, Name = 'Silver Trophy', Category = 'Decor', Cost = 0, Prize = true},
+	BronzeTrophy = {Order = 124, Name = 'Bronze Trophy', Category = 'Decor', Cost = 0, Prize = true},
+	PingPong = {Order = 100, Name = 'Ping Pong Table', Category = 'Fun', Cost = 260, Room = 'GameRoom'},
+	MiniGolf = {Order = 101, Name = 'Mini Golf', Category = 'Fun', Cost = 200, Pro = 'Free', ProLevel = 3},
+	Seesaw = {Order = 102, Name = 'Seesaw', Category = 'Fun', Cost = 120, Room = 'Playroom'},
+	MerryGoRound = {Order = 103, Name = 'Spinner', Category = 'Fun', Cost = 260, Room = 'Playroom', Pro = 'Family', ProLevel = 5},
+	JungleGym = {Order = 104, Name = 'Climbing Frame', Category = 'Fun', Cost = 300, Room = 'Playroom', Pro = 'Family', ProLevel = 6},
+	MiniBowling = {Order = 105, Name = 'Mini Bowling', Category = 'Fun', Cost = 280, Room = 'GameRoom', Pro = 'Mansion', ProLevel = 5},
+	HoopGame = {Order = 106, Name = 'Basket Hoop Game', Category = 'Fun', Cost = 240, Room = 'GameRoom'},
+	BlockTower = {Order = 107, Name = 'Block Tower', Category = 'Fun', Cost = 40, Room = 'Playroom'},
+	RocketRide = {Order = 108, Name = 'Rocket Ride', Category = 'Fun', Cost = 160, Room = 'Playroom', Pro = 'Cottage', ProLevel = 5},
+	ToyCastle = {Order = 109, Name = 'Toy Castle', Category = 'Fun', Cost = 220, Room = 'Playroom', Pro = 'Palace', ProLevel = 2},
+	ToyRobot = {Order = 110, Name = 'Toy Robot', Category = 'Fun', Cost = 90, Room = 'Playroom'},
+	BigBall = {Order = 111, Name = 'Big Ball', Category = 'Fun', Cost = 20},
+	BlueTeddy = {Order = 112, Name = 'Blue Teddy', Category = 'Fun', Cost = 60, Room = 'Playroom'},
+	PinkTeddy = {Order = 113, Name = 'Pink Teddy', Category = 'Fun', Cost = 60, Room = 'Playroom'},
+	Hopscotch = {Order = 114, Name = 'Hopscotch Rug', Category = 'Fun', Cost = 35, Room = 'Playroom'},
+	PlayMat = {Order = 115, Name = 'Play Mat', Category = 'Fun', Cost = 40, Room = 'Playroom'},
+	BeachBall = {Order = 116, Name = 'Beach Ball', Category = 'Fun', Cost = 15},
+	ParkBench = {Order = 100, Name = 'Park Bench', Category = 'Yard', Cost = 70},
+	WhiteFence = {Order = 101, Name = 'White Fence', Category = 'Yard', Cost = 30},
+	WoodFence = {Order = 102, Name = 'Wood Fence', Category = 'Yard', Cost = 25},
+	BBQGrill = {Order = 103, Name = 'Big BBQ', Category = 'Yard', Cost = 180, Pro = 'Family', ProLevel = 2},
+	PorchSwing = {Order = 104, Name = 'Porch Swing', Category = 'Yard', Cost = 200, Pro = 'Cottage', ProLevel = 2},
+	Gazebo = {Order = 105, Name = 'Gazebo', Category = 'Yard', Cost = 500, Pro = 'Villa', ProLevel = 4},
+	WishingWell = {Order = 106, Name = 'Wishing Well', Category = 'Yard', Cost = 220},
+	RockGarden = {Order = 107, Name = 'Rock Garden', Category = 'Yard', Cost = 60},
+	SteppingStones = {Order = 108, Name = 'Stepping Stones', Category = 'Yard', Cost = 30},
+	Windmill = {Order = 109, Name = 'Garden Windmill', Category = 'Yard', Cost = 160, Pro = 'Cottage', ProLevel = 6},
+	FlagPole = {Order = 110, Name = 'Flag Pole', Category = 'Yard', Cost = 90},
+	FlowerArch = {Order = 111, Name = 'Flower Arch', Category = 'Yard', Cost = 150, Pro = 'Free', ProLevel = 4},
+	Pergola = {Order = 112, Name = 'Pergola', Category = 'Yard', Cost = 300, Pro = 'Villa', ProLevel = 6},
+	KiddiePool = {Order = 113, Name = 'Kiddie Pool', Category = 'Yard', Cost = 80},
+	BirdHouse = {Order = 114, Name = 'Bird House', Category = 'Yard', Cost = 50},
+	PicnicTable = {Order = 115, Name = 'Picnic Table', Category = 'Yard', Cost = 110},
+	OakTree = {Order = 116, Name = 'Oak Tree', Category = 'Yard', Cost = 120},
+	CherryTree = {Order = 117, Name = 'Blossom Tree', Category = 'Yard', Cost = 150, Pro = 'Villa', ProLevel = 5},
+	BigBush = {Order = 118, Name = 'Big Bush', Category = 'Yard', Cost = 35},
+	TulipBed = {Order = 119, Name = 'Tulip Bed', Category = 'Yard', Cost = 60},
+	SunflowerBed = {Order = 120, Name = 'Sunflower Bed', Category = 'Yard', Cost = 60},
+	GardenRug = {Order = 121, Name = 'Outdoor Rug', Category = 'Yard', Cost = 40},
+	Ramp = {Order = 122, Name = 'Skate Ramp', Category = 'Yard', Cost = 180, Pro = 'Free', ProLevel = 6},
+	MarbleStairs = {Order = 100, Name = 'Marble Stairs', Category = 'Build', Cost = 400, Pro = 'Palace', ProLevel = 2, Hole = true},
+	RainbowStairs = {Order = 101, Name = 'Rainbow Stairs', Category = 'Build', Cost = 260, Pro = 'Free', ProLevel = 2, Hole = true},
+	FloatingStairs = {Order = 102, Name = 'Floating Stairs', Category = 'Build', Cost = 220, Pro = 'Mansion', ProLevel = 2, Hole = true},
+	RopeLadder = {Order = 103, Name = 'Rope Ladder', Category = 'Build', Cost = 60, Hole = true},
+	GlassLift = {Order = 104, Name = 'Glass Lift', Category = 'Build', Cost = 800, Pro = 'Mansion', ProLevel = 4, Elevator = true},
+	GoldLift = {Order = 105, Name = 'Golden Lift', Category = 'Build', Cost = 1200, Pro = 'Palace', ProLevel = 5, Elevator = true},
+	JunkPile = {Order = 125, Name = 'Junk Pile', Category = 'Decor', Cost = 0, Hidden = true, Junk = true},
+	IftarTable = {Order = 100, Name = 'Iftar Table', Category = 'Season', Cost = 180, Room = 'Dining', Season = 'Ramadan'},
+	RamadanFanous = {Order = 101, Name = 'Ramadan Fanous', Category = 'Season', Cost = 70, Season = 'Ramadan'},
+	CrescentGlow = {Order = 102, Name = 'Crescent Glow', Category = 'Season', Cost = 90, Season = 'Ramadan'},
+	StarGarland = {Order = 103, Name = 'Star Garland', Category = 'Season', Cost = 80, Season = 'Ramadan'},
+	EidBalloons = {Order = 104, Name = 'Eid Balloons', Category = 'Season', Cost = 40, Season = 'Ramadan'},
+	EidGifts = {Order = 105, Name = 'Eid Gifts', Category = 'Season', Cost = 60, Season = 'Ramadan'},
+	RamadanMajlis = {Order = 106, Name = 'Ramadan Majlis', Category = 'Season', Cost = 260, Room = 'Living', Season = 'Ramadan'},
+	Snowman = {Order = 107, Name = 'Snowman', Category = 'Season', Cost = 80, Season = 'Winter'},
+	Sled = {Order = 108, Name = 'Sled', Category = 'Season', Cost = 50, Season = 'Winter'},
+	SnowTree = {Order = 109, Name = 'Snowy Tree', Category = 'Season', Cost = 120, Season = 'Winter'},
+	IceLamp = {Order = 110, Name = 'Ice Lamp', Category = 'Season', Cost = 60, Season = 'Winter'},
+	CocoaCart = {Order = 111, Name = 'Hot Cocoa Cart', Category = 'Season', Cost = 200, Season = 'Winter'},
+	WinterRug = {Order = 112, Name = 'Snowflake Rug', Category = 'Season', Cost = 50, Season = 'Winter'},
+	Pumpkin = {Order = 113, Name = 'Pumpkin', Category = 'Season', Cost = 30, Season = 'Autumn'},
+	BigPumpkin = {Order = 114, Name = 'Giant Pumpkin', Category = 'Season', Cost = 90, Season = 'Autumn'},
+	LeafPile = {Order = 115, Name = 'Leaf Pile', Category = 'Season', Cost = 25, Season = 'Autumn'},
+	Scarecrow = {Order = 116, Name = 'Scarecrow', Category = 'Season', Cost = 70, Season = 'Autumn'},
+	HayBale = {Order = 117, Name = 'Hay Bale', Category = 'Season', Cost = 30, Season = 'Autumn'},
+	MapleTree = {Order = 118, Name = 'Maple Tree', Category = 'Season', Cost = 130, Season = 'Autumn'},
+	KiteDisplay = {Order = 119, Name = 'Kite', Category = 'Season', Cost = 40, Season = 'Spring'},
+	TulipArch = {Order = 120, Name = 'Tulip Arch', Category = 'Season', Cost = 160, Season = 'Spring'},
+	SpringBed = {Order = 121, Name = 'Spring Flowers', Category = 'Season', Cost = 50, Season = 'Spring'},
+	BlossomPot = {Order = 122, Name = 'Blossom Pot', Category = 'Season', Cost = 40, Season = 'Spring'},
+	BunnyStatue = {Order = 123, Name = 'Bunny Statue', Category = 'Season', Cost = 60, Season = 'Spring'},
+	NestBox = {Order = 124, Name = 'Nest Box', Category = 'Season', Cost = 45, Season = 'Spring'},
+	PoolFloat = {Order = 125, Name = 'Pool Float', Category = 'Season', Cost = 40, Season = 'Summer'},
+	Surfboards = {Order = 126, Name = 'Surfboards', Category = 'Season', Cost = 90, Season = 'Summer'},
+	Sandcastle = {Order = 127, Name = 'Sandcastle', Category = 'Season', Cost = 50, Season = 'Summer'},
+	IceCreamCart = {Order = 128, Name = 'Ice Cream Cart', Category = 'Season', Cost = 220, Season = 'Summer'},
+	BeachChair = {Order = 129, Name = 'Beach Chair', Category = 'Season', Cost = 60, Season = 'Summer'},
+	SummerBall = {Order = 130, Name = 'Giant Beach Ball', Category = 'Season', Cost = 30, Season = 'Summer'},
+
+	RoyalSofa = {Order = 1, Name = 'Royal Sofa', Category = 'Premium', Cost = 900, Pass = 'Royal'},
+	RoyalThrone = {Order = 2, Name = 'Royal Throne', Category = 'Premium', Cost = 700, Pass = 'Royal'},
+	RoyalBed = {Order = 3, Name = 'Royal Bed', Category = 'Premium', Cost = 1200, Pass = 'Royal'},
+	RoyalChandelier = {Order = 4, Name = 'Gold Chandelier', Category = 'Premium', Cost = 800, Pass = 'Royal'},
+	RoyalDining = {Order = 5, Name = 'Royal Dining Table', Category = 'Premium', Cost = 900, Pass = 'Royal'},
+	RoyalRug = {Order = 6, Name = 'Royal Rug', Category = 'Premium', Cost = 300, Pass = 'Royal'},
+	RoyalTub = {Order = 7, Name = 'Gold Claw Tub', Category = 'Premium', Cost = 1000, Pass = 'Royal'},
+	RoyalFountain = {Order = 8, Name = 'Royal Fountain', Category = 'Premium', Cost = 1500, Pass = 'Royal'},
+	RoyalWardrobe = {Order = 9, Name = 'Royal Wardrobe', Category = 'Premium', Cost = 900, Pass = 'Royal'},
+	RoyalVase = {Order = 10, Name = 'Royal Vase', Category = 'Premium', Cost = 400, Pass = 'Royal'},
+	GoldenDuck = {Order = 11, Name = 'Golden Duck', Category = 'Premium', Cost = 800, Pass = 'VIP'},
+	VipHotTub = {Order = 12, Name = 'VIP Hot Tub', Category = 'Premium', Cost = 1400, Pass = 'VIP'},
+	GoldenBunny = {Order = 13, Name = 'Golden Bunny', Category = 'Premium', Cost = 600, Pass = 'VIP'},
+	VipPoolTable = {Order = 14, Name = 'VIP Pool Table', Category = 'Premium', Cost = 1000, Pass = 'VIP'},
+	BuilderGnome = {Order = 15, Name = 'Builder Gnome', Category = 'Premium', Cost = 0, Prize = true, PrizeText = 'STARTER PACK'},
+	StreakTrophy = {Order = 16, Name = 'Streak Trophy', Category = 'Premium', Cost = 0, Prize = true, PrizeText = '7 DAY STREAK'}
+}
 
 return FurnitureConfigs

@@ -1,5 +1,5 @@
 {
-  "name": "HousingTycoon",
+  "name": "DesignAHouse",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -7,9 +7,6 @@
       "$ignoreUnknownInstances": true,
       "Modules": {
         "$path": "src/ReplicatedStorage/Modules"
-      },
-      "Remotes": {
-        "$path": "src/ReplicatedStorage/Remotes"
       }
     },
     "ServerStorage": {
@@ -33,15 +30,8 @@
         "$className": "StarterPlayerScripts",
         "$ignoreUnknownInstances": true,
         "Runtime": {
-          "$path": "src/StarterPlayerScripts/Runtime.client.lua"
+          "$path": "src/StarterPlayer/StarterPlayerScripts/Runtime.client.lua"
         }
-      }
-    },
-    "StarterGui": {
-      "$className": "StarterGui",
-      "$ignoreUnknownInstances": true,
-      "HUD": {
-        "$path": "src/StarterGui/HUD.rbxmx"
       }
     }
   }

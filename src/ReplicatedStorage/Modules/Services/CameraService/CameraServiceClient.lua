@@ -1,0 +1,184 @@
+--!strict
+local CameraServiceClient = {}
+
+local PLS = game:GetService('Players')
+local WKS = game:GetService('Workspace')
+local RPS = game:GetService('ReplicatedStorage')
+local RNS = game:GetService('RunService')
+local CAS = game:GetService('ContextActionService')
+local UIS = game:GetService('UserInputService')
+
+local CAM_CSignals = require(script.Parent.CameraClientSignals)
+local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
+local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
+local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
+local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
+
+local MIN_HEIGHT = 16
+local MAX_HEIGHT = 70
+local ZOOM_STEP = 4
+local ZOOM_LEVELS = {20, 34, 52, 70}
+local LOOK_AHEAD = 6
+
+local plr = PLS.LocalPlayer
+
+local building = false
+local placing = false
+local wanted = true
+local enabled = false
+local height = 30
+local facing = Vector3.new(0, 0, -1)
+local pinch: RBXScriptConnection? = nil
+local pinchStart = height
+
+local function getRoot(): BasePart?
+	local char = plr.Character
+
+	return char and char:FindFirstChild('HumanoidRootPart') :: BasePart?
+end
+
+local function findFacing()
+	local root = getRoot()
+	local best: Model? = nil
+	local bestDistance = math.huge
+
+	if not root then
+		return
+	end
+
+	for _, lot in PLT_Client:GetAllLots() do
+		local distance = (GRD_UTILS.GetArea(lot).Position - root.Position).Magnitude
+
+		if distance < bestDistance then
+			best = lot
+			bestDistance = distance
+		end
+	end
+
+	if best then
+		facing = -GRD_UTILS.GetArea(best).CFrame.LookVector
+	end
+end
+
+local function render()
+	local root = getRoot()
+
+	if not root then
+		return
+	end
+
+	local flat = Vector3.new(facing.X, 0, facing.Z).Unit
+	local target = root.Position + flat * LOOK_AHEAD
+	local position = target - flat * height * 0.6 + Vector3.new(0, height, 0)
+
+	WKS.CurrentCamera.CFrame = CFrame.lookAt(position, target)
+end
+
+local function setEnabled(On: boolean)
+	if On == enabled then
+		return
+	end
+
+	enabled = On
+
+	local camera = WKS.CurrentCamera
+
+	if On then
+		findFacing()
+		camera.CameraType = Enum.CameraType.Scriptable
+
+		RNS:BindToRenderStep('Top View', Enum.RenderPriority.Camera.Value + 1, render)
+
+		CAS:BindAction('Top View Zoom', function(Action: string, State: Enum.UserInputState, Input: InputObject)
+			if State == Enum.UserInputState.Change then
+				height = math.clamp(height - Input.Position.Z * ZOOM_STEP, MIN_HEIGHT, MAX_HEIGHT)
+			end
+
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.UserInputType.MouseWheel)
+
+		CAS:BindAction('Top View Steps', function(Action: string, State: Enum.UserInputState)
+			if State == Enum.UserInputState.Begin then
+				local index = 1
+
+				for step, level in ZOOM_LEVELS do
+					if height >= level - 1 then
+						index = step
+					end
+				end
+
+				height = ZOOM_LEVELS[index % #ZOOM_LEVELS + 1]
+			end
+
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.KeyCode.ButtonR3)
+
+		pinch = UIS.TouchPinch:Connect(function(Touches, Scale, Velocity, State, Processed)
+			if Processed then
+				return
+			end
+
+			if State == Enum.UserInputState.Begin then
+				pinchStart = height
+			elseif State == Enum.UserInputState.Change and Scale > 0 then
+				height = math.clamp(pinchStart / Scale, MIN_HEIGHT, MAX_HEIGHT)
+			end
+		end)
+	else
+		RNS:UnbindFromRenderStep('Top View')
+		CAS:UnbindAction('Top View Zoom')
+		CAS:UnbindAction('Top View Steps')
+
+		if pinch then
+			pinch:Disconnect()
+			pinch = nil
+		end
+
+		camera.CameraType = Enum.CameraType.Custom
+
+		local root = getRoot()
+
+		if root then
+			camera.CFrame = CFrame.lookAt((root.CFrame * CFrame.new(0, 6, 16)).Position, root.Position + Vector3.new(0, 2, 0))
+		end
+	end
+
+	CAM_CSignals.ViewChanged:Fire(On)
+end
+
+local function refresh()
+	setEnabled((building or placing) and wanted)
+end
+
+function CameraServiceClient:Init()
+	BLD_CSignals.ModeChanged:Connect(function(Mode)
+		building = Mode ~= 'None'
+		refresh()
+	end)
+
+	FRN_CSignals.PlacingChanged:Connect(function(Id)
+		placing = Id ~= nil
+		refresh()
+	end)
+
+	CAM_CSignals.ViewToggled:Connect(function()
+		wanted = not wanted
+		refresh()
+	end)
+
+	CAM_CSignals.Turned:Connect(function()
+		facing = CFrame.Angles(0, math.rad(90), 0):VectorToWorldSpace(facing)
+	end)
+
+	plr.CharacterRemoving:Connect(function()
+		building = false
+		placing = false
+		refresh()
+	end)
+end
+
+function CameraServiceClient:IsTopView(): boolean
+	return enabled
+end
+
+return CameraServiceClient
