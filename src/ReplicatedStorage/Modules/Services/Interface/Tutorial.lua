@@ -493,8 +493,18 @@ local function makePlan(Step: number): Plan?
 			end
 
 			local items = catalogue:FindFirstChild('Items')
+			local bed = if items then items:FindFirstChild('Bed') :: GuiObject? else nil
 
-			return {Hint = 'Bed', Gui = if items then items:FindFirstChild('Bed') :: GuiObject? else nil}
+			if bed and items and items:IsA('ScrollingFrame') then
+				local top = bed.AbsolutePosition.Y - items.AbsolutePosition.Y
+				local bottom = top + bed.AbsoluteSize.Y
+
+				if top < 0 or bottom > items.AbsoluteWindowSize.Y then
+					items.CanvasPosition = Vector2.new(0, math.max(0, items.CanvasPosition.Y + top - 10))
+				end
+			end
+
+			return {Hint = 'Bed', Gui = bed}
 		end
 
 		return {Hint = 'Shop', Gui = menu:FindFirstChild('Furnish') :: GuiObject?}
