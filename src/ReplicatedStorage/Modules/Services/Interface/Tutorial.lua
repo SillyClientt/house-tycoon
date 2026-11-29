@@ -271,7 +271,7 @@ end
 
 local function edgeGhost(Lot: Instance, Key: string): {CFrame: CFrame, Size: Vector3}
 	local dir, x, z = GRD_UTILS.ParseEdgeKey(Key)
-	local height = BLD_UTILS.GetCeiling(Lot)
+	local height = 1.5
 
 	return {
 		CFrame = GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, height),
