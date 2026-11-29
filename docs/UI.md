@@ -16,5 +16,12 @@ The UI is real StarterGui UI (not code-built). The scripts in `setup/` create it
 - Left column menu, build bar while building, job board windows, catalogue (furniture shop with filters), profile (professions), daily window, store (passes, Dirhams, boosts), settings, guide, notifications, celebration banner.
 - Event popup has a Close button and closes itself after 2 s if not opened.
 
+## Device fit
+- HUD and windows use Scale, AnchorPoint and UIAspectRatioConstraint.
+- The event, free gift and group pills live in their own ScreenGui `TopPills` with `ScreenInsets = TopbarSafeInsets`, so they sit in the Roblox top bar row on every device instead of being pushed off screen.
+- `Interface/Canvas.lua` replaces AutomaticCanvasSize on every ScrollingFrame with a CanvasSize computed from the layout's AbsoluteContentSize plus padding, so the last row is never cut off.
+- The tutorial card shrinks to fit between the profile card and the right edge on narrow screens.
+- Checked with the Studio device emulator at 1440x900, HD 1080 and VGA 640x480.
+
 ## Build scripts
-`3_BuildHud`, `6_HudUpdate`, `7_HudV2`, `16_UIPolish`, `20_RestyleHud`, `25_RealUI`, `26_ScaleUI`, `27_HudTidy`, `29_TopPills`, `30_StairsAndHeights` in that order. Script 30 adds the HEIGHT button next to MIRROR in the build bar and the CEILING button in the HouseTools panel.
+`3_BuildHud`, `6_HudUpdate`, `7_HudV2`, `16_UIPolish`, `20_RestyleHud`, `25_RealUI`, `26_ScaleUI`, `27_HudTidy`, `29_TopPills`, `30_StairsAndHeights`, `31_TopPillsAndPaint`, `33_Tutorial` in that order. `32_BoardsAtSpawn` moves the leaderboards around the plaza. Script 30 adds the HEIGHT button next to MIRROR in the build bar and the CEILING button in the HouseTools panel.

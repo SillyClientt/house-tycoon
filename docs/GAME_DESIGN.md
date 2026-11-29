@@ -63,7 +63,15 @@ Products: Starter pack (10,000 + Builder Gnome, once), four Dirham packs (2,500 
 All ids are 0 until created in Creator Hub; the UI shows "not set up yet".
 
 ## Social (`SocialConfigs`)
-Leaderboards: Top Builders (houses), Richest Builders (earned), Most Liked Streets (likes), 10 entries, refresh every 120 s. Visiting a street lets you like it: liker gets 150, owner 300.
+Leaderboards stand around the spawn plaza: Top Builders (houses), Richest Builders (earned), Most Liked Streets (likes). Each board has ALL TIME, WEEKLY (resets Monday) and TODAY tabs, 10 entries, refreshed every 120 s. Visiting a street lets you like it: liker gets 150, owner 300.
+
+Group: members of SJoe Productions (group 348279) earn +10% Dirhams from every sale and rent, on top of passes. A JOIN GROUP pill in the top bar opens the Roblox join prompt.
+
+## Streets on rejoin
+Players are not given a street when they join. They claim any free street and their saved houses load onto it.
+
+## Tutorial (`TutorialConfigs`)
+New players see only their profile and money. A step card, a world arrow and a glowing button guide them: claim a street, pick the FREE BUILD client, build a closed room, floor, door, window, roof, place a bed, sell. Buttons and build tools unlock as they are taught. Finishing gives 1,000 Dirhams and a short tour of the remaining buttons. SKIP appears from step 3. Players with a house already built skip it automatically.
 
 ## Staff
 `StaffConfigs.UserIds` lists staff who can give money to players (amount 10,000).

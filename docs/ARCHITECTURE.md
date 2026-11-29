@@ -32,7 +32,9 @@ Data keys: Dirhams (500), Furniture, LastLogin, TotalTimePlayed, Houses, Career,
 - InterfaceService: Celebrate, Notify
 - PlotService: UpgradeLot
 - SettingsService: Save
-- SocialService: Visit
+- SocialService: GroupCheck, Visit
+- AnalyticsService: Track
+- TutorialService: Skip
 - StaffService: GiveMoney
 
 ## Client modules
@@ -40,6 +42,18 @@ Data keys: Dirhams (500), Furniture, LastLogin, TotalTimePlayed, Houses, Career,
 
 ## Utils
 BonusUtils, BuildUtils, EffectsUtils (`PlaySound(Sound, Position)`), FurnitureUtils, GridUtils, InputUtils, InterfaceUtils, JobUtils, PortraitUtils, ProfessionUtils, RoomUtils.
+
+## Analytics (`AnalyticsService`, `AnalyticsConfigs`)
+Server code fires `ANL_SSignals.Track:Fire(Player, Event, Value?, Key?)`. The service maps events to:
+- the onboarding funnel (once per player, saved in data `Onboarding`)
+- the House funnel (one session per lot job) and the Store funnel
+- custom events (sales, rents, upgrades, career levels, purchases, group join, tutorial)
+- session counters logged on leave (walls, floors, furniture, houses, minutes played)
+- a Playtime funnel (1 to 60 minutes)
+`EconomyService` reports every Dirham change through `ANL_SSignals.Economy`; it is batched per currency, flow, transaction type and tag, and flushed every 30 s with the ending balance. Clients may send only the whitelisted `ClientEvents` (window opens, purchase prompts) through `Remotes.AnalyticsService.Track`.
+
+## Tutorial
+`TutorialServiceServer` keeps the step in the player attribute `TutorialStep` (99 = done) and in data `Tutorial`. Steps advance when the player's street matches the step check (room closed, floor, door, window, roof, furniture, a house sold). The client module `Interface/Tutorial.lua` hides locked buttons, windows and build tools and draws the card, glow and pointer.
 
 ## Instance attributes used as shared state
 Houses and items carry attributes such as Owner, State, Cost, Level, Complete, Shape, Tint, RoadLevel, JobType, JobStyle, JobClient, Rent, Stars. Players carry Pro, Staff, Offers, BoostUntil, DailyClaimed, ChallengeCount. Workspace carries EventTheme and EventEnds while an event runs. Story lots carry `Ceiling` (missing means 10) and walls carry `Rise` (missing means full); `BuildUtils.Restack` moves upper stories when a ceiling changes. Saves store `Ceilings` per lot and the rise as the 7th value of each wall row.
