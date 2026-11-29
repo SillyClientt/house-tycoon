@@ -7,6 +7,9 @@
       "$ignoreUnknownInstances": true,
       "Modules": {
         "$path": "src/ReplicatedStorage/Modules"
+      },
+      "Remotes": {
+        "$path": "src/ReplicatedStorage/Remotes"
       }
     },
     "ServerStorage": {
