@@ -98,6 +98,7 @@ skip.Visible = false
 local focus = box(gui, 'Focus', Vector2.new(100, 100), SCREEN, Vector2.zero)
 focus.ZIndex = 20
 focus.Visible = false
+focus.Interactable = false
 
 local corner = Instance.new('UICorner')
 corner.CornerRadius = UDim.new(0, 18)
@@ -115,6 +116,7 @@ finger.Rotation = 180
 finger.ScaleType = Enum.ScaleType.Fit
 finger.ZIndex = 21
 finger.Visible = false
+finger.Interactable = false
 ratio(finger, Vector2.new(76, 76))
 
 local TOUR = Vector2.new(440, 230)

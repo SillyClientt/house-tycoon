@@ -192,8 +192,17 @@ end
 local function getRoomCorner(Lot: Instance): (number, number)
 	local bounds = GRD_UTILS.GetBounds(Lot)
 	local cells = bounds.X1 - bounds.X0
+	local x = bounds.X0 + cells // 2 - 1
+	local board = Lot:FindFirstChild('Board') :: BasePart?
 
-	return bounds.X0 + cells // 2 - 1, bounds.Z0 + cells // 2 - 1
+	if not board then
+		return x, bounds.Z0 + cells // 2 - 1
+	end
+
+	local near = (point(Lot, x, bounds.Z0, 0) - board.Position).Magnitude
+	local far = (point(Lot, x, bounds.Z1, 0) - board.Position).Magnitude
+
+	return x, if near < far then bounds.Z0 + 2 else bounds.Z1 - 4
 end
 
 local function getSides(Lot: Instance): {{Edges: {string}, From: Vector2, To: Vector2}}
@@ -284,12 +293,16 @@ local function pickWall(Lot: Instance, Avoid: string?): BasePart?
 	return nil
 end
 
-local function findTagged(Tag: string): GuiObject?
+local function findTagged(Tag: string, Board: Instance?): GuiObject?
 	local boards = plrGui:FindFirstChild('Boards')
 
 	for _, object in if boards then boards:GetDescendants() else {} do
 		if object:IsA('GuiObject') and object:GetAttribute('Tutorial') == Tag and object.Visible then
-			return object
+			local surface = object:FindFirstAncestorOfClass('SurfaceGui')
+
+			if surface and surface.Adornee == Board then
+				return object
+			end
 		end
 	end
 
@@ -322,8 +335,10 @@ local function isNear(Part: BasePart): boolean
 end
 
 local function boardPlan(Lot: Instance, Tag: string): Plan
-	if BRD_Client:GetFocused() then
-		return {Hint = Tag, Surface = findTagged(Tag)}
+	local focused = BRD_Client:GetFocused()
+
+	if focused then
+		return {Hint = Tag, Surface = findTagged(Tag, focused:FindFirstChild('Board'))}
 	end
 
 	local board = Lot:FindFirstChild('Board') :: BasePart?
@@ -332,7 +347,10 @@ local function boardPlan(Lot: Instance, Tag: string): Plan
 		return {Hint = 'Board'}
 	end
 
-	return {Hint = if isNear(board) then 'Read' else 'Board', Tap = board.Position + Vector3.new(0, board.Size.Y / 2 + 1, 0)}
+	local look = board:FindFirstChild('LookPoint')
+	local spot = if look and look:IsA('BasePart') then look.Position else board.Position + Vector3.new(0, board.Size.Y / 2 + 1, 0)
+
+	return {Hint = if isNear(board) then 'Read' else 'Board', Tap = spot}
 end
 
 local function makePlan(Step: number): Plan?
@@ -475,8 +493,8 @@ local function isShown(Object: GuiObject): boolean
 	while object and object ~= plrGui do
 		if object:IsA('GuiObject') and not object.Visible then
 			return false
-		elseif object:IsA('LayerCollector') and not object.Enabled then
-			return false
+		elseif object:IsA('LayerCollector') then
+			return object.Enabled
 		end
 
 		object = object.Parent
@@ -595,10 +613,13 @@ local function placeCard()
 	local edge = if profile then profile.AbsolutePosition.X + profile.AbsoluteSize.X - gui.AbsolutePosition.X + 12 else 0
 	local room = screen.X - edge * 2
 
-	if room > 0 and width > room then
+	local busy = buildBar.Visible or FRN_Client:GetPlacing() ~= nil
+	local scale = if busy then 0.72 else 1
+
+	if room > 0 and width * scale > room then
 		card.Size = UDim2.fromOffset(room, room / aspect)
 	else
-		card.Size = cardSize
+		card.Size = UDim2.fromScale(cardSize.X.Scale * scale, cardSize.Y.Scale * scale)
 	end
 end
 
@@ -684,6 +705,8 @@ function Tutorial:Init()
 	focus = gui:WaitForChild('Focus') :: Frame
 	focusCorner = focus:FindFirstChildOfClass('UICorner') :: UICorner
 	finger = gui:WaitForChild('Finger') :: ImageLabel
+	focus.Interactable = false
+	finger.Interactable = false
 	tour = gui:WaitForChild('Tour') :: Frame
 	hud = plrGui:WaitForChild('HUD') :: ScreenGui
 	menu = hud:WaitForChild('Menu')
