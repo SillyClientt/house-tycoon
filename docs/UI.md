@@ -18,7 +18,7 @@ The UI is real StarterGui UI (not code-built). The scripts in `setup/` create it
 
 ## Device fit
 - HUD and windows use Scale, AnchorPoint and UIAspectRatioConstraint.
-- The event, free gift and group pills live in their own ScreenGui `TopPills` with `ScreenInsets = TopbarSafeInsets`, so they sit in the Roblox top bar row on every device instead of being pushed off screen.
+- The event, free gift and group pills live in their own ScreenGui `TopPills` with `ScreenInsets = TopbarSafeInsets`, so they sit in the Roblox top bar row on every device instead of being pushed off screen. `TopPills` is saved disabled because Studio's edit view has no top bar, which made the pills fill the middle of the screen; the tutorial module turns it on once the tutorial is done.
 - `Interface/Canvas.lua` replaces AutomaticCanvasSize on every ScrollingFrame with a CanvasSize computed from the layout's AbsoluteContentSize plus padding, so the last row is never cut off.
 - The tutorial card shrinks to fit between the profile card and the right edge on narrow screens, and hides while the hand points underneath it.
 - The placing colour panel (`HUD.PlaceColour`) sits just above the HouseTools floor bar and scales down (to half at most) when the screen is short.

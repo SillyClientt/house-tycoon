@@ -8,6 +8,7 @@ pills.ResetOnSpawn = false
 pills.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 pills.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 pills.DisplayOrder = hud.DisplayOrder
+pills.Enabled = false
 pills.Parent = SG
 
 local bar = hud:FindFirstChild('TopBar') or pills:FindFirstChild('TopBar')
