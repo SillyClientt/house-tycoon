@@ -16,6 +16,7 @@ local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local SET_Client = require(RPS.Modules.Services.SettingsService.SettingsServiceClient)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
+local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
 local FRN_UTILS = require(RPS.Modules.Utils.FurnitureUtils)
 local EFX_UTILS = require(RPS.Modules.Utils.EffectsUtils)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
@@ -196,7 +197,13 @@ function FurnitureServiceClient:Update()
 	local fits = FRN_UTILS.CanPlace(lot, id, x, z, rotation)
 	local good = fits and (DAT_Client:get('Dirhams') or 0) >= cost
 
-	model:PivotTo(FRN_UTILS.GetCFrame(lot, id, x, z, rotation))
+	local placement = FRN_UTILS.GetCFrame(lot, id, x, z, rotation)
+
+	if FRN_CONFIGS.Items[id].Hole then
+		placement *= CFrame.new(0, (FRN_UTILS.GetHeight(id) - BLD_UTILS.GetCeiling(lot)) / 2, 0)
+	end
+
+	model:PivotTo(placement)
 	target = {Lot = lot, X = if free then x else FRN_UTILS.Snap(pos.X, sx), Z = if free then z else FRN_UTILS.Snap(pos.Z, sz), Free = free}
 
 	if highlight then

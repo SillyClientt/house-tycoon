@@ -9,6 +9,15 @@ BuildConfigs.FloorThickness = 0.4
 BuildConfigs.RoofThickness = 1
 BuildConfigs.Overhang = 1.2
 
+BuildConfigs.Ceilings = {10, 12, 14, 16}
+
+BuildConfigs.WallRises = {
+	{Rise = 1, Name = 'FULL'},
+	{Rise = 0.75, Name = '3/4'},
+	{Rise = 0.5, Name = 'HALF'},
+	{Rise = 0.25, Name = 'LOW'}
+}
+
 BuildConfigs.Walls = {
 	Brick = {
 		Order = 1,

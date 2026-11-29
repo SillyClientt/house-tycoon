@@ -46,6 +46,7 @@ local buildBar: Frame
 local storyLabel: TextLabel
 local viewLabel: TextLabel
 local lightLabel: TextLabel
+local ceilingLabel: TextLabel
 local legend: Frame
 
 local function make(ClassName: string, Props: {[string]: any}, Parent: Instance?): any
@@ -228,6 +229,41 @@ local function watchPlot(Plot: Model?)
 	end
 end
 
+local function getFocusLot(): Model?
+	local camera = WKS.CurrentCamera
+	local best: Model?, bestDistance = nil, math.huge
+
+	for _, lot in PLT_Client:GetStoryLots() do
+		local distance = (GRD_UTILS.GetArea(lot).Position - camera.Focus.Position).Magnitude
+
+		if distance < bestDistance then
+			best, bestDistance = lot, distance
+		end
+	end
+
+	return best
+end
+
+local function showCeiling()
+	local lot = getFocusLot()
+
+	ceilingLabel.Text = if lot then 'CEILING: '..BLD_UTILS.GetCeiling(lot) else 'CEILING: -'
+end
+
+local function nextCeiling()
+	local lot = getFocusLot()
+
+	if not lot then
+		return
+	end
+
+	local options = BLD_CONFIGS.Ceilings
+	local index = table.find(options, BLD_UTILS.GetCeiling(lot)) or 1
+
+	RPS.Remotes.BuildService.Ceiling:FireServer(GRD_UTILS.GetLotKey(lot), options[index % #options + 1])
+	INT_UTILS.Sound('Click')
+end
+
 local function updatePanel()
 	local story = PLT_Client:GetStory()
 
@@ -235,6 +271,7 @@ local function updatePanel()
 	viewLabel.Text = if inside then 'VIEW: INSIDE' else 'VIEW: OUTSIDE'
 	lightLabel.Text = if lightMap then 'LIGHT MAP: ON' else 'LIGHT MAP: OFF'
 	legend.Visible = lightMap
+	showCeiling()
 	panel.Visible = PLT_Client:GetPlot() ~= nil and (building or placing)
 end
 
@@ -285,10 +322,12 @@ local function hookPanel()
 	local floors = panel:WaitForChild('Floors') :: Frame
 	local view = panel:WaitForChild('View') :: TextButton
 	local light = panel:WaitForChild('Light') :: TextButton
+	local ceiling = panel:WaitForChild('Ceiling') :: TextButton
 
 	storyLabel = floors:WaitForChild('Label') :: TextLabel
 	viewLabel = view:WaitForChild('Label') :: TextLabel
 	lightLabel = light:WaitForChild('Label') :: TextLabel
+	ceilingLabel = ceiling:WaitForChild('Label') :: TextLabel
 
 	for name, offset in {Down = -1, Up = 1} do
 		local arrow = floors:WaitForChild(name) :: TextButton
@@ -309,6 +348,19 @@ local function hookPanel()
 
 	light.Activated:Connect(function()
 		ViewServiceClient:SetLightMap(not lightMap)
+	end)
+
+	INT_UTILS.Bounce(ceiling)
+	ceiling.Activated:Connect(nextCeiling)
+
+	task.spawn(function()
+		while true do
+			task.wait(0.4)
+
+			if panel.Visible then
+				showCeiling()
+			end
+		end
 	end)
 end
 
@@ -380,6 +432,8 @@ function ViewServiceClient:Init()
 			ViewServiceClient:SetInside(not inside)
 		elseif Input.KeyCode == Enum.KeyCode.L then
 			ViewServiceClient:SetLightMap(not lightMap)
+		elseif (Input.KeyCode == Enum.KeyCode.C or Input.KeyCode == Enum.KeyCode.DPadLeft) and building then
+			nextCeiling()
 		end
 	end)
 

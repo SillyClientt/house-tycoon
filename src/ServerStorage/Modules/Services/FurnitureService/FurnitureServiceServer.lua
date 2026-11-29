@@ -155,7 +155,7 @@ function FurnitureServiceServer:Init()
 			return
 		end
 
-		local furniture = (FRN_UTILS.GetAsset(Id) :: Model):Clone()
+		local furniture = FRN_UTILS.CreateModel(Id, lot)
 		furniture:PivotTo(FRN_UTILS.GetCFrame(lot, Id, x, z, Rotation))
 
 		furniture:SetAttribute('Owner', Player.UserId)
@@ -183,6 +183,30 @@ function FurnitureServiceServer:Init()
 
 		ECN_SSignals.Deduct:Fire(Player, {Dirhams = config.Cost, Reputation = nil, Prestige = nil, Transaction = Enum.AnalyticsEconomyTransactionType.Gameplay}, 'Furniture')
 	end)
+end
+
+function FurnitureServiceServer:Resize(Lot: Instance)
+	for _, old in BLD_UTILS.GetFolder(Lot, 'Furniture'):GetChildren() do
+		local id = old:GetAttribute('Id')
+
+		if old:GetAttribute('Hole') ~= true or typeof(id) ~= 'string' or not FRN_UTILS.GetAsset(id) then
+			continue
+		end
+
+		local furniture = FRN_UTILS.CreateModel(id, Lot)
+		local height = (furniture:FindFirstChild('Hitbox') :: BasePart).Size.Y
+
+		furniture:PivotTo(FRN_UTILS.GetBase(old :: Model) * CFrame.new(0, height / 2, 0))
+
+		for name, value in old:GetAttributes() do
+			furniture:SetAttribute(name, value)
+		end
+
+		BLD_UTILS.ApplyLook(furniture)
+		old:Destroy()
+		furniture.Parent = BLD_UTILS.GetFolder(Lot, 'Furniture')
+		FurnitureServiceServer:Setup(Lot, furniture)
+	end
 end
 
 function FurnitureServiceServer:Setup(Lot: Instance, Furniture: Instance)

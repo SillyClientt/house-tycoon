@@ -38,6 +38,52 @@ function BuildUtils.GetStories(Lot: Instance): {Instance}
 	return stories
 end
 
+function BuildUtils.GetCeiling(Lot: Instance): number
+	local height = Lot:GetAttribute('Ceiling')
+
+	return if typeof(height) == 'number' then height else BLD_CONFIGS.WallHeight
+end
+
+function BuildUtils.GetRise(Item: Instance): number
+	local rise = Item:GetAttribute('Rise')
+
+	return if typeof(rise) == 'number' then rise else 1
+end
+
+function BuildUtils.Restack(Lot: Instance)
+	local root = GRD_UTILS.GetRoot(Lot)
+	local base = GRD_UTILS.GetArea(root).CFrame
+	local height = BuildUtils.GetCeiling(root)
+
+	for story = 2, PLT_CONFIGS.MaxStories do
+		local storyLot = root:FindFirstChild('Story'..story)
+
+		if not storyLot then
+			continue
+		end
+
+		local area = GRD_UTILS.GetArea(storyLot)
+		local target = base + Vector3.new(0, height, 0)
+		local shift = target.Position - area.Position
+
+		if shift.Magnitude > 0.001 then
+			area.CFrame = target
+
+			for _, folder in (storyLot:FindFirstChild('Builds') :: Folder):GetChildren() do
+				for _, item in folder:GetChildren() do
+					if item:IsA('BasePart') then
+						item.CFrame += shift
+					elseif item:IsA('Model') then
+						item:PivotTo(item:GetPivot() + shift)
+					end
+				end
+			end
+		end
+
+		height += BuildUtils.GetCeiling(storyLot)
+	end
+end
+
 function BuildUtils.GetNeighbor(Lot: Instance, Offset: number): Instance?
 	return BuildUtils.GetStoryLot(Lot, GRD_UTILS.GetStory(Lot) + Offset)
 end
@@ -159,12 +205,17 @@ function BuildUtils.CreatePart(Config: {[string]: any}, Size: Vector3, Placement
 	return part
 end
 
-function BuildUtils.CreateWall(Lot: Instance, Config: {[string]: any}, Key: string): Part
+function BuildUtils.CreateWall(Lot: Instance, Config: {[string]: any}, Key: string, Rise: number?): Part
 	local dir, x, z = GRD_UTILS.ParseEdgeKey(Key)
-	local size = Vector3.new(CELL, BLD_CONFIGS.WallHeight, BLD_CONFIGS.WallThickness)
-	local wall = BuildUtils.CreatePart(Config, size, GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, BLD_CONFIGS.WallHeight))
+	local height = BuildUtils.GetCeiling(Lot) * (Rise or 1)
+	local size = Vector3.new(CELL, height, BLD_CONFIGS.WallThickness)
+	local wall = BuildUtils.CreatePart(Config, size, GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, height))
 
 	wall.Name = Key
+
+	if Rise and Rise < 1 then
+		wall:SetAttribute('Rise', Rise)
+	end
 
 	return wall
 end
@@ -180,7 +231,7 @@ function BuildUtils.CreateFloor(Lot: Instance, Config: {[string]: any}, Key: str
 end
 
 function BuildUtils.GetRoofCFrame(Lot: Instance, X: number, Z: number): CFrame
-	return GRD_UTILS.GetCellCFrame(Lot, X, Z, 0) * CFrame.new(0, BLD_CONFIGS.WallHeight + BLD_CONFIGS.RoofThickness / 2, 0)
+	return GRD_UTILS.GetCellCFrame(Lot, X, Z, 0) * CFrame.new(0, BuildUtils.GetCeiling(Lot) + BLD_CONFIGS.RoofThickness / 2, 0)
 end
 
 function BuildUtils.CreateRoof(Lot: Instance, Config: {[string]: any}, Key: string): Part
@@ -304,9 +355,9 @@ local function ledge(List: {Piece}, X0: number, X1: number, Z0: number, Z1: numb
 	block(List, X1 - thick / 2, cz, Y, thick, Height, d - thick * 2)
 end
 
-function BuildUtils.GetRoofPieces(MinX: number, MaxX: number, MinZ: number, MaxZ: number, Shape: string): {Piece}
+function BuildUtils.GetRoofPieces(MinX: number, MaxX: number, MinZ: number, MaxZ: number, Shape: string, Ceiling: number?): {Piece}
 	local list = {}
-	local y = BLD_CONFIGS.WallHeight + BLD_CONFIGS.RoofThickness
+	local y = (Ceiling or BLD_CONFIGS.WallHeight) + BLD_CONFIGS.RoofThickness
 	local hang = BLD_CONFIGS.Overhang
 	local x0, x1, z0, z1 = MinX - hang, MaxX + hang, MinZ - hang, MaxZ + hang
 	local w, d = x1 - x0, z1 - z0
@@ -507,6 +558,7 @@ local function getTrims(Lot: Instance): {[string]: Trim}
 	local area = GRD_UTILS.GetArea(Lot).CFrame
 	local thick = BLD_CONFIGS.WallThickness + 0.06
 	local walls = BuildUtils.GetFolder(Lot, 'Walls'):GetChildren()
+	local ceiling = BuildUtils.GetCeiling(Lot)
 
 	table.sort(walls, function(A, B)
 		return A.Name < B.Name
@@ -522,16 +574,18 @@ local function getTrims(Lot: Instance): {[string]: Trim}
 
 		local ends = if dir == 'H' then {{x, z}, {x + 1, z}} else {{x, z}, {x, z + 1}}
 		local tint = wall:GetAttribute('Tint')
+		local height = ceiling * BuildUtils.GetRise(wall) + 0.04
 
 		for _, point in ends do
 			local key = 'P_'..point[1]..'_'..point[2]
+			local old = trims[key]
 
-			if not trims[key] then
+			if not old or old.Size.Y < height then
 				trims[key] = {
-					CFrame = area * CFrame.new(point[1] * CELL - HALF, (BLD_CONFIGS.WallHeight + 0.04) / 2, point[2] * CELL - HALF),
-					Size = Vector3.new(thick, BLD_CONFIGS.WallHeight + 0.04, thick),
+					CFrame = area * CFrame.new(point[1] * CELL - HALF, height / 2, point[2] * CELL - HALF),
+					Size = Vector3.new(thick, height, thick),
 					Config = config,
-					Look = (id :: string)..tintHex(wall),
+					Look = (id :: string)..tintHex(wall)..'|'..height,
 					Color = if typeof(tint) == 'Color3' then tint else nil
 				}
 			end
@@ -540,7 +594,7 @@ local function getTrims(Lot: Instance): {[string]: Trim}
 
 	local hang = BLD_CONFIGS.Overhang
 	local lip = BLD_CONFIGS.RoofThickness * 0.6
-	local y = BLD_CONFIGS.WallHeight + BLD_CONFIGS.RoofThickness - lip / 2 - 0.15
+	local y = ceiling + BLD_CONFIGS.RoofThickness - lip / 2 - 0.15
 	local roofs = BuildUtils.GetFolder(Lot, 'Roofs'):GetChildren()
 
 	for _, roof in roofs do
@@ -560,7 +614,7 @@ local function getTrims(Lot: Instance): {[string]: Trim}
 		local id = roof:GetAttribute('Id') :: string
 		local tint = roof:GetAttribute('Tint')
 		local color = if typeof(tint) == 'Color3' then tint:Lerp(Color3.new(0, 0, 0), 0.25) else nil
-		local look = id..tintHex(roof)
+		local look = id..tintHex(roof)..'|'..BuildUtils.GetCeiling(Lot)
 
 		for _, side in {{1, 0}, {-1, 0}, {0, 1}, {0, -1}} do
 			if open(side[1], side[2]) then
@@ -618,10 +672,10 @@ local function getTrims(Lot: Instance): {[string]: Trim}
 		end
 
 		local tint = roof:GetAttribute('Tint')
-		local look = (roof:GetAttribute('Id') :: string)..'|'..shape..'|'..tintHex(roof)
+		local look = (roof:GetAttribute('Id') :: string)..'|'..shape..'|'..tintHex(roof)..'|'..ceiling
 
 		for _, rect in getRects(cells) do
-			local pieces = BuildUtils.GetRoofPieces(rect[1] * CELL - HALF, (rect[3] + 1) * CELL - HALF, rect[2] * CELL - HALF, (rect[4] + 1) * CELL - HALF, shape)
+			local pieces = BuildUtils.GetRoofPieces(rect[1] * CELL - HALF, (rect[3] + 1) * CELL - HALF, rect[2] * CELL - HALF, (rect[4] + 1) * CELL - HALF, shape, ceiling)
 			local cell = GRD_UTILS.CellKey(rect[1], rect[2])
 
 			for index, piece in pieces do
@@ -866,7 +920,7 @@ function BuildUtils.CreateOpening(Lot: Instance, Config: {[string]: any}, WallCo
 	local dir, x, z = GRD_UTILS.ParseEdgeKey(Key)
 	local base = GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, 0)
 	local length = CELL
-	local height = BLD_CONFIGS.WallHeight
+	local height = BuildUtils.GetCeiling(Lot)
 	local thick = BLD_CONFIGS.WallThickness
 	local white = Color3.fromRGB(255, 255, 255)
 

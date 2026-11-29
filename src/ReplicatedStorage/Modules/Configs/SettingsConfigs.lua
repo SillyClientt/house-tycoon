@@ -4,7 +4,7 @@ local SettingsConfigs = {}
 SettingsConfigs.Master = 1
 
 SettingsConfigs.Groups = {
-	{Id = 'Ambience', Name = 'LEAVES & WIND', Default = 0.5, Color = 'Leaf'},
+	{Id = 'Ambience', Name = 'LEAVES & WIND', Default = 0.05, Color = 'Leaf'},
 	{Id = 'Water', Name = 'LAKES & WATER', Default = 0.7, Color = 'Sky'},
 	{Id = 'Animals', Name = 'ANIMAL SOUNDS', Default = 0.7, Color = 'Coral'},
 	{Id = 'Building', Name = 'BUILDING SOUNDS', Default = 0.5, Color = 'Sun'},

@@ -16,6 +16,71 @@ function FurnitureUtils.GetAsset(Id: string): Model?
 	return RPS.Assets.Furniture:FindFirstChild(Id) :: Model?
 end
 
+local function stretchPart(Base: CFrame, Part: BasePart, Scale: number)
+	local relative = Base:ToObjectSpace(Part.CFrame)
+	local position = relative.Position
+	local rotation = relative.Rotation
+	local up = rotation:VectorToObjectSpace(Vector3.yAxis)
+	local size = Part.Size
+
+	if Part:IsA('Part') and Part.Shape == Enum.PartType.Ball then
+		Part.CFrame = Base * CFrame.new(position.X, position.Y * Scale, position.Z) * rotation
+		return
+	end
+
+	for _, axis in {'X', 'Y', 'Z'} do
+		if math.abs((up :: any)[axis]) > 0.99 then
+			local grown = Vector3.new(if axis == 'X' then size.X * Scale else size.X, if axis == 'Y' then size.Y * Scale else size.Y, if axis == 'Z' then size.Z * Scale else size.Z)
+
+			Part.Size = grown
+			Part.CFrame = Base * CFrame.new(position.X, position.Y * Scale, position.Z) * rotation
+			return
+		end
+	end
+
+	local long = if size.X >= size.Y and size.X >= size.Z then Vector3.xAxis elseif size.Y >= size.Z then Vector3.yAxis else Vector3.zAxis
+	local length = long:Dot(size)
+	local along = rotation:VectorToWorldSpace(long)
+	local first = position - along * length / 2
+	local second = position + along * length / 2
+	local newFirst = Vector3.new(first.X, first.Y * Scale, first.Z)
+	local newSecond = Vector3.new(second.X, second.Y * Scale, second.Z)
+	local direction = (newSecond - newFirst).Unit
+	local turn = along:Cross(direction)
+	local spin = if turn.Magnitude > 1e-6 then CFrame.fromAxisAngle(turn.Unit, math.acos(math.clamp(along:Dot(direction), -1, 1))) else CFrame.new()
+
+	Part.Size = size + long * ((newSecond - newFirst).Magnitude - length)
+	Part.CFrame = Base * CFrame.new((newFirst + newSecond) / 2) * spin * rotation
+end
+
+function FurnitureUtils.Stretch(Model: Model, Height: number)
+	local hitbox = Model:FindFirstChild('Hitbox') :: BasePart
+	local scale = Height / hitbox.Size.Y
+
+	if math.abs(scale - 1) < 0.001 then
+		return
+	end
+
+	local base = hitbox.CFrame * CFrame.new(0, -hitbox.Size.Y / 2, 0)
+
+	for _, part in Model:GetDescendants() do
+		if part:IsA('BasePart') then
+			stretchPart(base, part, scale)
+		end
+	end
+end
+
+function FurnitureUtils.CreateModel(Id: string, Lot: Instance?): Model
+	local model = (FurnitureUtils.GetAsset(Id) :: Model):Clone()
+	local config = FRN_CONFIGS.Items[Id]
+
+	if Lot and config and config.Hole then
+		FurnitureUtils.Stretch(model, BLD_UTILS.GetCeiling(Lot))
+	end
+
+	return model
+end
+
 function FurnitureUtils.GetFootprint(Id: string, Rotation: number): (number, number)
 	local asset = FurnitureUtils.GetAsset(Id) :: Model
 	local hitbox = asset:FindFirstChild('Hitbox') :: BasePart
@@ -82,7 +147,10 @@ end
 function FurnitureUtils.GetCFrame(Lot: Instance, Id: string, X: number, Z: number, Rotation: number): CFrame
 	local base = GRD_UTILS.ToWorld(Lot, Vector3.new(X, BLD_CONFIGS.FloorThickness, Z)) * CFrame.Angles(0, math.rad(Rotation * 90), 0)
 
-	return base * CFrame.new(0, FurnitureUtils.GetHeight(Id) / 2, 0)
+	local config = FRN_CONFIGS.Items[Id]
+	local height = if config and config.Hole then BLD_UTILS.GetCeiling(Lot) else FurnitureUtils.GetHeight(Id)
+
+	return base * CFrame.new(0, height / 2, 0)
 end
 
 function FurnitureUtils.GetBase(Furniture: Model): CFrame

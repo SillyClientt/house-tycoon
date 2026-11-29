@@ -32,6 +32,8 @@ local floorsTab = paintTabs:WaitForChild('Floors') :: TextButton
 local roofsTab = paintTabs:WaitForChild('Roofs') :: TextButton
 local mirrorBtn = bar:WaitForChild('Mirror') :: TextButton
 local mirrorLabel = mirrorBtn:WaitForChild('Label') :: TextLabel
+local heightBtn = bar:WaitForChild('Height') :: TextButton
+local heightLabel = heightBtn:WaitForChild('Label') :: TextLabel
 local shelf = bar:WaitForChild('Shelf') :: GuiObject
 local barSize = INT_UTILS.GetRefSize(bar)
 
@@ -372,6 +374,29 @@ local function hookShapes()
 	end
 end
 
+local function nextRise()
+	local options = BLD_CONFIGS.WallRises
+	local index = 1
+
+	for position, option in options do
+		if option.Rise == BLD_Client.Rise then
+			index = position
+		end
+	end
+
+	BLD_Client:SetRise(options[index % #options + 1].Rise)
+end
+
+local function showRise(Rise: number)
+	for _, option in BLD_CONFIGS.WallRises do
+		if option.Rise == Rise then
+			heightLabel.Text = 'HEIGHT: '..option.Name
+		end
+	end
+
+	INT_UTILS.SetPicked(heightBtn, Rise < 1)
+end
+
 local function refresh(Mode: string)
 	local changed = Mode ~= currentMode
 
@@ -443,6 +468,7 @@ local function refresh(Mode: string)
 	materials.Visible = Mode ~= 'Bulldoze' and Mode ~= 'Colour'
 	shelf.Visible = materials.Visible
 	mirrorBtn.Visible = Mode ~= 'Colour'
+	heightBtn.Visible = Mode == 'Wall'
 	hint.Text = HINTS[Mode]
 
 	if Mode == 'Colour' then
@@ -495,6 +521,8 @@ function BuildBar:Init()
 			BLD_CSignals.ToolSelected:Fire(tool)
 		elseif Input.KeyCode == Enum.KeyCode.M or Input.KeyCode == Enum.KeyCode.ButtonY then
 			BLD_Client:SetMirror(not BLD_Client.Mirror)
+		elseif Input.KeyCode == Enum.KeyCode.H and currentMode == 'Wall' then
+			nextRise()
 		elseif Input.KeyCode == Enum.KeyCode.ButtonL1 or Input.KeyCode == Enum.KeyCode.ButtonR1 then
 			local index = table.find(TOOLS, currentMode) or 1
 			local step = if Input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1
@@ -508,6 +536,18 @@ function BuildBar:Init()
 	mirrorBtn.Activated:Connect(function()
 		BLD_Client:SetMirror(not BLD_Client.Mirror)
 	end)
+
+	INT_UTILS.Bounce(heightBtn)
+
+	heightBtn.Activated:Connect(nextRise)
+
+	BLD_CSignals.RiseChanged:Connect(function(Rise)
+		showRise(Rise)
+		INT_UTILS.Pop(heightBtn)
+	end)
+
+	showRise(BLD_Client.Rise)
+	heightBtn.Visible = false
 
 	BLD_CSignals.MirrorChanged:Connect(function(Enabled)
 		mirrorLabel.Text = if Enabled then 'MIRROR: ON' else 'MIRROR: OFF'

@@ -223,7 +223,7 @@ function PlotServiceClient:GetStoryLots(): {Model}
 	return lots
 end
 
-function PlotServiceClient:PickLot(Offset: number?): (Model?, Vector3?)
+function PlotServiceClient:PickLot(Offset: ((Model) -> number)?): (Model?, Vector3?)
 	local ray = INP_UTILS.GetRay()
 
 	if ray.Direction.Y >= -0.01 then
@@ -233,7 +233,7 @@ function PlotServiceClient:PickLot(Offset: number?): (Model?, Vector3?)
 	local best: Model?, bestPoint: Vector3?, bestDistance = nil, nil, math.huge
 
 	for _, lot in PlotServiceClient:GetStoryLots() do
-		local height = GRD_UTILS.GetArea(lot).Position.Y + (Offset or 0)
+		local height = GRD_UTILS.GetArea(lot).Position.Y + (if Offset then Offset(lot) else 0)
 		local point = ray.Origin + ray.Direction * ((height - ray.Origin.Y) / ray.Direction.Y)
 		local x, z = GRD_UTILS.ToGrid(lot, point)
 		local bounds = GRD_UTILS.GetBounds(lot)

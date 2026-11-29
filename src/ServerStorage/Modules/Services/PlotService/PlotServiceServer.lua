@@ -12,6 +12,7 @@ local PLT_SSignals = require(script.Parent.PlotServerSignals)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
+local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
 local CELL = PLT_CONFIGS.CellSize
@@ -61,7 +62,13 @@ local function clearLot(Lot: Instance)
 				folder:ClearAllChildren()
 			end
 		end
+
+		if storyLot then
+			storyLot:SetAttribute('Ceiling', nil)
+		end
 	end
+
+	BLD_UTILS.Restack(Lot)
 end
 
 local function makeStories(Lot: Instance)

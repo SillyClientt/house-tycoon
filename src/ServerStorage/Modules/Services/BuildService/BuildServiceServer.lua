@@ -9,6 +9,7 @@ local WKS = game:GetService('Workspace')
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
+local FRN_Server = require(SSG.Modules.Services.FurnitureService.FurnitureServiceServer)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
@@ -222,6 +223,62 @@ local function replaceOpening(Player: Player, Lot: Instance, Item: Instance, Ope
 	end
 end
 
+local function getRise(Rise: any): number
+	for _, option in BLD_CONFIGS.WallRises do
+		if option.Rise == Rise then
+			return Rise
+		end
+	end
+
+	return 1
+end
+
+local function setCeiling(Lot: Instance, Height: number)
+	local walls = BLD_UTILS.GetFolder(Lot, 'Walls')
+
+	Lot:SetAttribute('Ceiling', if Height == BLD_CONFIGS.WallHeight then nil else Height)
+
+	for _, item in walls:GetChildren() do
+		if item:GetAttribute('Category') == 'Openings' then
+			local config = BLD_CONFIGS.Openings[item:GetAttribute('Id') :: any]
+			local wallConfig = BLD_CONFIGS.Walls[item:GetAttribute('WallId') :: any]
+
+			if config and wallConfig then
+				local opening = BLD_UTILS.CreateOpening(Lot, config, wallConfig, item.Name)
+
+				for name, value in item:GetAttributes() do
+					opening:SetAttribute(name, value)
+				end
+
+				BLD_UTILS.ApplyLook(opening)
+				item:Destroy()
+				opening.Parent = walls
+			end
+		elseif item:IsA('BasePart') then
+			local dir, x, z = GRD_UTILS.ParseEdgeKey(item.Name)
+			local height = Height * BLD_UTILS.GetRise(item)
+
+			if dir then
+				item.Size = Vector3.new(item.Size.X, height, item.Size.Z)
+				item.CFrame = GRD_UTILS.GetEdgeCFrame(Lot, dir, x, z, height)
+			end
+		end
+	end
+
+	for _, roof in BLD_UTILS.GetFolder(Lot, 'Roofs'):GetChildren() do
+		local x, z = GRD_UTILS.ParseCellKey(roof.Name)
+
+		if x and roof:IsA('BasePart') then
+			roof.CFrame = BLD_UTILS.GetRoofCFrame(Lot, x, z)
+		end
+	end
+
+	FRN_Server:Resize(Lot)
+	BLD_UTILS.GetFolder(Lot, 'Trims'):ClearAllChildren()
+	BLD_UTILS.Restack(Lot)
+	BLD_UTILS.RefreshTrims(Lot)
+end
+
 function BuildServiceService:Init()
 	for _, plot in WKS:WaitForChild('Plots'):GetChildren() do
 		for _, lot in plot:WaitForChild('Lots'):GetChildren() do
@@ -235,7 +292,19 @@ function BuildServiceService:Init()
 		lastRequest[Player] = nil
 	end)
 
-	remotes.PlaceWalls.OnServerEvent:Connect(function(Player, LotName: any, Id: any, AX: any, AZ: any, BX: any, BZ: any, Mirror: any)
+	remotes.Ceiling.OnServerEvent:Connect(function(Player, LotName: any, Height: any)
+		if not checkRequest(Player) or not table.find(BLD_CONFIGS.Ceilings, Height) then
+			return
+		end
+
+		local lot = PLT_Server:GetLot(Player, LotName)
+
+		if lot and BLD_UTILS.GetCeiling(lot) ~= Height then
+			setCeiling(lot, Height)
+		end
+	end)
+
+	remotes.PlaceWalls.OnServerEvent:Connect(function(Player, LotName: any, Id: any, AX: any, AZ: any, BX: any, BZ: any, Mirror: any, Rise: any)
 		if not checkRequest(Player) or typeof(Id) ~= 'string' or not BLD_CONFIGS.Walls[Id] or BLD_CONFIGS.Walls[Id].Hidden then
 			return
 		end
@@ -275,7 +344,7 @@ function BuildServiceService:Init()
 		local folder = BLD_UTILS.GetFolder(lot, 'Walls')
 
 		for _, key in valid do
-			local wall = BLD_UTILS.CreateWall(lot, config, key)
+			local wall = BLD_UTILS.CreateWall(lot, config, key, getRise(Rise))
 			tag(wall, Player, 'Walls', Id, config.Cost)
 			wall.Parent = folder
 		end
@@ -359,6 +428,11 @@ function BuildServiceService:Init()
 			return
 		end
 
+		if BLD_UTILS.GetRise(Wall) < 1 then
+			notify(Player, 'DOORS AND WINDOWS NEED A FULL HEIGHT WALL!', false)
+			return
+		end
+
 		local wallId = BLD_UTILS.GetMaterialId(Wall)
 
 		if typeof(wallId) ~= 'string' or not BLD_CONFIGS.Walls[wallId] then
@@ -373,7 +447,7 @@ function BuildServiceService:Init()
 		local twin = twinKey and twinKey ~= Wall.Name and walls:FindFirstChild(twinKey)
 		local twinWallId = twin and BLD_UTILS.GetMaterialId(twin)
 
-		if twin and twin:GetAttribute('Id') ~= Id and typeof(twinWallId) == 'string' and BLD_CONFIGS.Walls[twinWallId] then
+		if twin and BLD_UTILS.GetRise(twin) >= 1 and twin:GetAttribute('Id') ~= Id and typeof(twinWallId) == 'string' and BLD_CONFIGS.Walls[twinWallId] then
 			replaceOpening(Player, lot, twin, Id, twinWallId, 'Openings')
 		end
 	end)
@@ -416,7 +490,7 @@ function BuildServiceService:Init()
 			return
 		end
 
-		local piece = if category == 'Walls' then BLD_UTILS.CreateWall(lot, config, Item.Name) else BLD_UTILS.CreateCell(lot, category :: string, config, Item.Name)
+		local piece = if category == 'Walls' then BLD_UTILS.CreateWall(lot, config, Item.Name, BLD_UTILS.GetRise(Item)) else BLD_UTILS.CreateCell(lot, category :: string, config, Item.Name)
 		tag(piece, Player, category :: string, Id, config.Cost)
 
 		if category == 'Roofs' and Item:GetAttribute('Shape') then

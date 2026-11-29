@@ -37,6 +37,7 @@ BuildServiceClient.Selected = {
 }
 
 BuildServiceClient.Mirror = false
+BuildServiceClient.Rise = 1
 BuildServiceClient.ColourMode = 'Whole'
 BuildServiceClient.ColourRoofs = false
 
@@ -315,13 +316,18 @@ local function getItemPosition(Item: Instance): Vector3
 	return (Item :: BasePart).Position
 end
 
-local function wallPiece(Lot: Instance, Key: string): {CFrame: CFrame, Size: Vector3}
+local function wallPiece(Lot: Instance, Key: string, Rise: number?): {CFrame: CFrame, Size: Vector3}
 	local dir, x, z = GRD_UTILS.ParseEdgeKey(Key)
+	local height = BLD_UTILS.GetCeiling(Lot) * (Rise or 1)
 
 	return {
-		CFrame = GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, BLD_CONFIGS.WallHeight),
-		Size = Vector3.new(CELL, BLD_CONFIGS.WallHeight, BLD_CONFIGS.WallThickness)
+		CFrame = GRD_UTILS.GetEdgeCFrame(Lot, dir :: string, x, z, height),
+		Size = Vector3.new(CELL, height, BLD_CONFIGS.WallThickness)
 	}
+end
+
+local function roofHeight(Lot: Model): number
+	return BLD_UTILS.GetCeiling(Lot)
 end
 
 local function cellPiece(Lot: Instance, Category: string, Key: string): {CFrame: CFrame, Size: Vector3}
@@ -396,6 +402,12 @@ end
 function BuildServiceClient:SetMirror(Enabled: boolean)
 	BuildServiceClient.Mirror = Enabled
 	BLD_CSignals.MirrorChanged:Fire(Enabled)
+	BuildServiceClient:Update()
+end
+
+function BuildServiceClient:SetRise(Rise: number)
+	BuildServiceClient.Rise = Rise
+	BLD_CSignals.RiseChanged:Fire(Rise)
 	BuildServiceClient:Update()
 end
 
@@ -528,7 +540,7 @@ function BuildServiceClient:Release()
 
 	if mode == 'Wall' and holding and lot and #pendingKeys > 0 then
 		EFX_UTILS.PlaySound(SDS.Construction.Pop, anchor.Position)
-		remotes.PlaceWalls:FireServer(GRD_UTILS.GetLotKey(lot), BuildServiceClient.Selected.Walls, startX, startZ, endX, endZ, BuildServiceClient.Mirror)
+		remotes.PlaceWalls:FireServer(GRD_UTILS.GetLotKey(lot), BuildServiceClient.Selected.Walls, startX, startZ, endX, endZ, BuildServiceClient.Mirror, BuildServiceClient.Rise)
 	elseif CELL_TOOLS[mode] and holding and lot then
 		local category = CELL_TOOLS[mode]
 		local id = BuildServiceClient.Selected[category]
@@ -568,7 +580,7 @@ function BuildServiceClient:UpdateWall()
 		for _, key in GRD_UTILS.GetLineEdges(startX, startZ, endX, endZ, GRD_UTILS.GetBounds(lot)) do
 			if BLD_UTILS.CanPlaceWall(lot, key) then
 				table.insert(pendingKeys, key)
-				table.insert(pieces, wallPiece(lot, key))
+				table.insert(pieces, wallPiece(lot, key, BuildServiceClient.Rise))
 			end
 		end
 
@@ -578,7 +590,7 @@ function BuildServiceClient:UpdateWall()
 		showGhosts(pieces, good and configColor(config) or Color3.fromRGB(255, 80, 80))
 
 		if #pieces > 0 then
-			showPrice(pieces[#pieces].CFrame.Position + Vector3.new(0, BLD_CONFIGS.WallHeight / 2, 0), INT_UTILS.FormatNumber(cost)..' DIRHAMS', good)
+			showPrice(pieces[#pieces].CFrame.Position + Vector3.new(0, pieces[#pieces].Size.Y / 2, 0), INT_UTILS.FormatNumber(cost)..' DIRHAMS', good)
 		else
 			showPrice(nil, '', true)
 		end
@@ -601,10 +613,11 @@ function BuildServiceClient:UpdateWall()
 	startX = math.clamp(x, bounds.X0, bounds.X1)
 	startZ = math.clamp(z, bounds.Z0, bounds.Z1)
 
-	local post = GRD_UTILS.ToWorld(hoverLot, Vector3.new(startX * CELL - CELL * PLT_CONFIGS.MaxCells / 2, BLD_CONFIGS.WallHeight / 2, startZ * CELL - CELL * PLT_CONFIGS.MaxCells / 2))
+	local postHeight = BLD_UTILS.GetCeiling(hoverLot) * BuildServiceClient.Rise
+	local post = GRD_UTILS.ToWorld(hoverLot, Vector3.new(startX * CELL - CELL * PLT_CONFIGS.MaxCells / 2, postHeight / 2, startZ * CELL - CELL * PLT_CONFIGS.MaxCells / 2))
 
-	showGhosts({{CFrame = post, Size = Vector3.new(1, BLD_CONFIGS.WallHeight, 1)}}, configColor(config))
-	showPrice(post.Position + Vector3.new(0, BLD_CONFIGS.WallHeight / 2, 0), 'DRAG TO BUILD!', true)
+	showGhosts({{CFrame = post, Size = Vector3.new(1, postHeight, 1)}}, configColor(config))
+	showPrice(post.Position + Vector3.new(0, postHeight / 2, 0), 'DRAG TO BUILD!', true)
 end
 
 function BuildServiceClient:UpdateCells(Category: string)
@@ -612,7 +625,7 @@ function BuildServiceClient:UpdateCells(Category: string)
 	local lot = dragLot
 
 	if holding and lot then
-		local point = planePoint(lot, if Category == 'Roofs' then BLD_CONFIGS.WallHeight else 0)
+		local point = planePoint(lot, if Category == 'Roofs' then BLD_UTILS.GetCeiling(lot) else 0)
 
 		if not point then
 			return
@@ -658,7 +671,7 @@ function BuildServiceClient:UpdateCells(Category: string)
 	end
 
 	local point: Vector3?
-	hoverLot, point = PLT_Client:PickLot(if Category == 'Roofs' then BLD_CONFIGS.WallHeight else 0)
+	hoverLot, point = PLT_Client:PickLot(if Category == 'Roofs' then roofHeight else nil)
 
 	if not point or not hoverLot then
 		showGhosts({}, Color3.new())
@@ -691,7 +704,7 @@ function BuildServiceClient:UpdateCells(Category: string)
 	local center = GRD_UTILS.GetCellCFrame(hoverLot, startX, startZ, 0).Position
 
 	if Category == 'Roofs' then
-		center += Vector3.new(0, BLD_CONFIGS.WallHeight, 0)
+		center += Vector3.new(0, BLD_UTILS.GetCeiling(hoverLot), 0)
 	end
 
 	showGhosts(pieces, good and config.Color or Color3.fromRGB(255, 80, 80))
@@ -722,7 +735,7 @@ function BuildServiceClient:UpdateOpening()
 	local height = config.Top - config.Bottom
 	local cost = config.Cost - BLD_UTILS.GetOpeningCost(item)
 	local good = getDirhams() >= cost
-	local cf = wallPiece(lot, item.Name).CFrame * CFrame.new(0, -BLD_CONFIGS.WallHeight / 2 + config.Bottom + height / 2, 0)
+	local cf = wallPiece(lot, item.Name).CFrame * CFrame.new(0, -BLD_UTILS.GetCeiling(lot) / 2 + config.Bottom + height / 2, 0)
 
 	showGhosts({{CFrame = cf, Size = Vector3.new(CELL - 0.2, height, BLD_CONFIGS.WallThickness + 0.3)}}, good and Color3.fromRGB(120, 255, 140) or Color3.fromRGB(255, 80, 80))
 

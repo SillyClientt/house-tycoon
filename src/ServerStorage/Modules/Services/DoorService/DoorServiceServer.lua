@@ -8,6 +8,7 @@ local SWING = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Ou
 local OPEN_ANGLE = math.rad(-100)
 
 local closed: {[BasePart]: CFrame} = {}
+local frames: {[BasePart]: BasePart} = {}
 
 local function setupDoor(Leaf: BasePart)
 	local opening = Leaf.Parent
@@ -20,7 +21,13 @@ local function setupDoor(Leaf: BasePart)
 	local knobOffset = if knob then Leaf.CFrame:ToObjectSpace(knob.CFrame) else nil
 	local prompt = Instance.new('ProximityPrompt')
 
-	closed[Leaf] = Leaf.CFrame
+	local top = opening:FindFirstChild('Top') :: BasePart?
+
+	closed[Leaf] = if top then top.CFrame:ToObjectSpace(Leaf.CFrame) else Leaf.CFrame
+
+	if top then
+		frames[Leaf] = top
+	end
 
 	prompt.Name = 'Door'
 	prompt.ActionText = 'OPEN'
@@ -33,7 +40,8 @@ local function setupDoor(Leaf: BasePart)
 
 	prompt.Triggered:Connect(function()
 		local open = Leaf:GetAttribute('Open') ~= true
-		local start = closed[Leaf]
+		local top = frames[Leaf]
+		local start = if top then top.CFrame * closed[Leaf] else closed[Leaf]
 		local hinge = start * CFrame.new(-Leaf.Size.X / 2, 0, 0)
 		local target = if open then hinge * CFrame.Angles(0, OPEN_ANGLE, 0) * CFrame.new(Leaf.Size.X / 2, 0, 0) else start
 
@@ -50,6 +58,7 @@ local function setupDoor(Leaf: BasePart)
 
 	Leaf.Destroying:Connect(function()
 		closed[Leaf] = nil
+		frames[Leaf] = nil
 	end)
 end
 

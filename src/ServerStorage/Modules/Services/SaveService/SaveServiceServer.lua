@@ -44,7 +44,7 @@ local function getRotation(Story: Instance, Furniture: Instance): number
 end
 
 local function serializeLot(Lot: Instance): {[string]: any}
-	local entry = {Level = Lot:GetAttribute('Level') or 1, Job = {}, Items = {}}
+	local entry = {Level = Lot:GetAttribute('Level') or 1, Job = {}, Items = {}, Ceilings = {}}
 
 	for _, key in JOB_KEYS do
 		local value = Lot:GetAttribute(key)
@@ -57,6 +57,8 @@ local function serializeLot(Lot: Instance): {[string]: any}
 	for _, story in BLD_UTILS.GetStories(Lot) do
 		local index = GRD_UTILS.GetStory(story)
 
+		entry.Ceilings[tostring(index)] = BLD_UTILS.GetCeiling(story)
+
 		for folderName, code in CELL_FOLDERS do
 			for _, item in BLD_UTILS.GetFolder(story, folderName):GetChildren() do
 				table.insert(entry.Items, {index, code, item.Name, item:GetAttribute('Id'), item:GetAttribute('Cost') or 0, BLD_UTILS.GetLookData(item)})
@@ -67,7 +69,7 @@ local function serializeLot(Lot: Instance): {[string]: any}
 			if item:GetAttribute('Category') == 'Openings' then
 				table.insert(entry.Items, {index, 'O', item.Name, item:GetAttribute('Id'), item:GetAttribute('Cost') or 0, item:GetAttribute('WallId'), BLD_UTILS.GetLookData(item)})
 			else
-				table.insert(entry.Items, {index, 'W', item.Name, item:GetAttribute('Id'), item:GetAttribute('Cost') or 0, BLD_UTILS.GetLookData(item)})
+				table.insert(entry.Items, {index, 'W', item.Name, item:GetAttribute('Id'), item:GetAttribute('Cost') or 0, BLD_UTILS.GetLookData(item) or false, BLD_UTILS.GetRise(item)})
 			end
 		end
 
@@ -123,7 +125,7 @@ local function restoreItem(Player: Player, Lot: Instance, Row: {any})
 		local config = BLD_CONFIGS.Walls[Row[4]]
 
 		if config then
-			local wall = BLD_UTILS.CreateWall(story, config, Row[3])
+			local wall = BLD_UTILS.CreateWall(story, config, Row[3], if typeof(Row[7]) == 'number' and Row[7] > 0 and Row[7] <= 1 then Row[7] else nil)
 			tag(wall, Player, 'Walls', Row[4], Row[5])
 			BLD_UTILS.SetLookData(wall, Row[6])
 			wall.Parent = BLD_UTILS.GetFolder(story, 'Walls')
@@ -146,7 +148,7 @@ local function restoreItem(Player: Player, Lot: Instance, Row: {any})
 
 		if config and asset then
 			local sx, sz = FRN_UTILS.GetFootprint(id, rotation)
-			local furniture = asset:Clone()
+			local furniture = FRN_UTILS.CreateModel(id, story)
 
 			furniture:PivotTo(FRN_UTILS.GetCFrame(story, id, x, z, rotation))
 			tag(furniture, Player, 'Furniture', id, Row[4])
@@ -169,6 +171,18 @@ end
 local function restoreLot(Player: Player, Lot: Instance, Entry: {[string]: any})
 	local order = {F = 1, W = 2, O = 3, R = 4, U = 5}
 	local items = Entry.Items or {}
+
+	if typeof(Entry.Ceilings) == 'table' then
+		for index, height in Entry.Ceilings do
+			local story = BLD_UTILS.GetStoryLot(Lot, tonumber(index) or 0)
+
+			if story and table.find(BLD_CONFIGS.Ceilings, height) then
+				story:SetAttribute('Ceiling', if height == BLD_CONFIGS.WallHeight then nil else height)
+			end
+		end
+
+		BLD_UTILS.Restack(Lot)
+	end
 
 	table.sort(items, function(A, B)
 		if A[1] ~= B[1] then
