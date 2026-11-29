@@ -43,6 +43,12 @@ if not bar:FindFirstChild('Group') then
 	group.LayoutOrder = 3;
 	(group:FindFirstChild('Timer') :: TextLabel).Text = '+10% CASH'
 
+	for _, label in group:GetDescendants() do
+		if label:IsA('TextLabel') and label.Name ~= 'Timer' then
+			label.Text = 'JOIN GROUP'
+		end
+	end
+
 	local icon = group:FindFirstChild('Icon')
 
 	if icon and icon:IsA('ImageLabel') then

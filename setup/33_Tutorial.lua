@@ -75,23 +75,23 @@ local function button(Parent: Instance, Name: string, Ref: Vector2, ParentRef: V
 	return new
 end
 
-local CARD = Vector2.new(560, 122)
+local CARD = Vector2.new(500, 110)
 local card = box(gui, 'Card', CARD, SCREEN, Vector2.zero)
 card.AnchorPoint = Vector2.new(0.5, 0)
-card.Position = UDim2.fromScale(0.5, 0.1)
+card.Position = UDim2.new(0.5, 0, 0, 62)
 card.ZIndex = 3
 card.Visible = false
 ratio(card, CARD)
 INT_UTILS.Skin(card, THEME.Colors.Violet, 22, 12)
 
-local icon = box(card, 'Icon', Vector2.new(96, 96), CARD, Vector2.new(12, 10), 'ImageLabel') :: ImageLabel
+local icon = box(card, 'Icon', Vector2.new(88, 88), CARD, Vector2.new(14, 11), 'ImageLabel') :: ImageLabel
 icon.Image = ICONS.House
 icon.ScaleType = Enum.ScaleType.Fit
 icon.ZIndex = 6
 
-text(card, 'Step', Vector2.new(300, 22), CARD, Vector2.new(120, 8), 'STEP 1 OF 9', 18, nil, THEME.Colors.Sun)
-text(card, 'Title', Vector2.new(424, 34), CARD, Vector2.new(120, 30), 'GET YOUR OWN STREET!', 32)
-text(card, 'Body', Vector2.new(424, 50), CARD, Vector2.new(120, 64), 'FOLLOW THE ARROW AND STAND ON THE GLOWING PAD.', 20)
+text(card, 'Step', Vector2.new(300, 20), CARD, Vector2.new(118, 8), 'STEP 1 OF 9', 17, nil, THEME.Colors.Sun)
+text(card, 'Title', Vector2.new(368, 30), CARD, Vector2.new(118, 28), 'GET YOUR OWN STREET!', 30)
+text(card, 'Body', Vector2.new(368, 46), CARD, Vector2.new(118, 58), 'FOLLOW THE ARROW AND STAND ON THE GLOWING PAD.', 19)
 
 local skip = button(card, 'Skip', Vector2.new(92, 36), CARD, Vector2.new(CARD.X - 82, -22), 'SKIP', THEME.Colors.Cherry)
 skip.Visible = false

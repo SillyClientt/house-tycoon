@@ -148,6 +148,15 @@ local function applyLocks()
 	end
 
 	pills.Enabled = done
+
+	for _, name in TUT_CONFIGS.Windows do
+		local holder = plrGui:FindFirstChild(name)
+		local window = holder and holder:FindFirstChild('Window')
+
+		if window and window:IsA('GuiObject') then
+			setLocked(window, not done)
+		end
+	end
 end
 
 local function getFocus(Step: number): GuiObject?
@@ -159,6 +168,12 @@ local function getFocus(Step: number): GuiObject?
 
 	if config.Focus == 'Furnish' then
 		if catalogue.Visible then
+			local box = catalogue:FindFirstChild('Box', true)
+
+			if box and box:IsA('TextBox') and box.Text == '' and not box:IsFocused() then
+				box.Text = TUT_CONFIGS.Search
+			end
+
 			local items = catalogue:FindFirstChild('Items')
 			local bed = items and items:FindFirstChild('Bed')
 
@@ -203,10 +218,26 @@ local function showCard(Step: number?)
 	(card:WaitForChild('Skip') :: GuiObject).Visible = (Step or 0) >= TUT_CONFIGS.SkipFrom
 end
 
+local function isShown(Object: GuiObject): boolean
+	local current: Instance? = Object
+
+	while current and current ~= plrGui do
+		if current:IsA('GuiObject') and not current.Visible then
+			return false
+		elseif current:IsA('LayerCollector') and not current.Enabled then
+			return false
+		end
+
+		current = current.Parent
+	end
+
+	return true
+end
+
 local function render()
 	local goal = target
 
-	if not goal or not goal.Visible or goal.AbsoluteSize.Magnitude < 1 then
+	if not goal or not isShown(goal) or goal.AbsoluteSize.Magnitude < 1 then
 		focus.Visible = false
 		finger.Visible = false
 		return
@@ -236,6 +267,11 @@ end
 local function runTour()
 	touring = true
 	card.Visible = false
+
+	task.wait(3.5)
+	BLD_Client:SetMode('None')
+	catalogue.Visible = false
+	task.wait(0.3)
 
 	local nextBtn = tour:WaitForChild('Next') :: TextButton
 

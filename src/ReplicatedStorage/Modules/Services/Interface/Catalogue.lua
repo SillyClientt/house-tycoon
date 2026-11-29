@@ -10,6 +10,7 @@ local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClie
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
+local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)
 local STR_Client = require(RPS.Modules.Services.StoreService.StoreServiceClient)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local STL_CONFIGS = require(RPS.Modules.Configs.StyleConfigs)
@@ -331,6 +332,10 @@ function Catalogue:Init()
 	end)
 
 	FRN_CSignals.CatalogueToggled:Connect(function()
+		if not catalogue.Visible and BLD_Client:GetMode() ~= 'None' then
+			BLD_Client:SetMode('None')
+		end
+
 		setOpen(not catalogue.Visible)
 
 		if catalogue.Visible then

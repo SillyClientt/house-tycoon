@@ -4,6 +4,8 @@ local TutorialConfigs = {}
 TutorialConfigs.Done = 99
 TutorialConfigs.SkipFrom = 3
 TutorialConfigs.Reward = 1000
+TutorialConfigs.Search = 'BED'
+TutorialConfigs.Windows = {'Daily', 'Store', 'Career', 'Streets', 'Settings'}
 
 TutorialConfigs.Steps = {
 	{Id = 'Claim', Icon = 'House', Title = 'GET YOUR OWN STREET!', Text = 'FOLLOW THE ARROW AND STAND ON THE GLOWING PAD.', Arrow = 'ClaimPad'},
