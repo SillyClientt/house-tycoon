@@ -212,30 +212,25 @@ local function pickCorner(Lot: Instance): Vector2?
 
 	for x = bounds.X0 + 1, bounds.X1 - 3 do
 		for z = bounds.Z0 + 1, bounds.Z1 - 3 do
-			local fits = true
+			local miss = 0
 			local nearest = math.huge
 			local middle = 0
 
 			for _, offset in {Vector2.new(0, 0), Vector2.new(2, 0), Vector2.new(0, 2), Vector2.new(2, 2)} do
-				local spot, seen = camera:WorldToViewportPoint(point(Lot, x + offset.X, z + offset.Y, 0))
+				local spot = camera:WorldToViewportPoint(point(Lot, x + offset.X, z + offset.Y, 0))
 				local gap = math.abs(spot.X - centre.X)
 
-				if not seen or spot.Y < top or spot.Y > bottom or gap < clear or spot.X < 40 or spot.X > view.X - 40 then
-					fits = false
-					break
-				end
-
+				miss += math.max(0, top - spot.Y) + math.max(0, spot.Y - bottom) + math.max(0, clear - gap) * 2
+				miss += math.max(0, 40 - spot.X) + math.max(0, spot.X - (view.X - 40))
 				nearest = math.min(nearest, gap)
 				middle += spot.Y / 4
 			end
 
-			if fits then
-				local score = -nearest - math.abs(middle - (top + bottom) / 2) * 0.5
+			local score = -miss * 10 - nearest - math.abs(middle - (top + bottom) / 2) * 0.5
 
-				if score > bestScore then
-					bestScore = score
-					best = Vector2.new(x, z)
-				end
+			if score > bestScore then
+				bestScore = score
+				best = Vector2.new(x, z)
 			end
 		end
 	end
