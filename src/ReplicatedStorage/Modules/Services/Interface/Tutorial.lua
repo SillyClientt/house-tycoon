@@ -167,7 +167,7 @@ local function applyLocks(Step: number)
 		local window = holder and holder:FindFirstChild('Window')
 
 		if window and window:IsA('GuiObject') then
-			setLocked(window, not done)
+			setLocked(window, not done or touring)
 		end
 	end
 
@@ -820,8 +820,14 @@ local function runTour()
 
 	task.wait(3.5)
 	BLD_Client:SetMode('None')
+	FRN_Client:StopPlacing()
 	catalogue.Visible = false
-	task.wait(0.3)
+
+	if BRD_Client:GetFocused() then
+		BRD_Client:Unfocus()
+	end
+
+	task.wait(0.6)
 
 	local nextBtn = tour:WaitForChild('Next') :: TextButton
 
@@ -839,6 +845,7 @@ local function runTour()
 	tour.Visible = false
 	current = nil
 	touring = false
+	applyLocks(DONE)
 end
 
 local function refresh()
@@ -889,6 +896,10 @@ function Tutorial:Init()
 
 	plr:GetAttributeChangedSignal('TutorialStep'):Connect(function()
 		local step = getStep()
+
+		if step == DONE and last and last ~= DONE then
+			touring = true
+		end
 
 		refresh()
 
