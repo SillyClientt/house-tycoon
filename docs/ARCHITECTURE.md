@@ -23,7 +23,7 @@ Server code never edits money directly. It fires:
 Data keys: Dirhams (500), Furniture, LastLogin, TotalTimePlayed, Houses, Career, Prizes, Street, Passes, Receipts, Store, Daily, Gifts, Quests, Liked, Likes, Earned, Settings.
 
 ## Remotes (all RemoteEvent)
-- BuildService: AddOpening, Bulldoze, Paint, PlaceFloors, PlaceRoofs, PlaceWalls, RoofShape, Tint
+- BuildService: AddOpening, Bulldoze, Ceiling, FillRoof, FillRoom, Paint, PlaceFloors, PlaceRoofs, PlaceWalls, RoofShape, Tint
 - DailyService: ClaimQuest, ClaimStreak
 - EconomyService: Deducted, Rewarded
 - FurnitureService: Place
@@ -42,4 +42,4 @@ Data keys: Dirhams (500), Furniture, LastLogin, TotalTimePlayed, Houses, Career,
 BonusUtils, BuildUtils, EffectsUtils (`PlaySound(Sound, Position)`), FurnitureUtils, GridUtils, InputUtils, InterfaceUtils, JobUtils, PortraitUtils, ProfessionUtils, RoomUtils.
 
 ## Instance attributes used as shared state
-Houses and items carry attributes such as Owner, State, Cost, Level, Complete, Shape, Tint, RoadLevel, JobType, JobStyle, JobClient, Rent, Stars. Players carry Pro, Staff, Offers, BoostUntil, DailyClaimed, ChallengeCount. Workspace carries EventTheme and EventEnds while an event runs.
+Houses and items carry attributes such as Owner, State, Cost, Level, Complete, Shape, Tint, RoadLevel, JobType, JobStyle, JobClient, Rent, Stars. Players carry Pro, Staff, Offers, BoostUntil, DailyClaimed, ChallengeCount. Workspace carries EventTheme and EventEnds while an event runs. Story lots carry `Ceiling` (missing means 10) and walls carry `Rise` (missing means full); `BuildUtils.Restack` moves upper stories when a ceiling changes. Saves store `Ceilings` per lot and the rise as the 7th value of each wall row.

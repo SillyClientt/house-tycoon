@@ -17,4 +17,4 @@ The UI is real StarterGui UI (not code-built). The scripts in `setup/` create it
 - Event popup has a Close button and closes itself after 2 s if not opened.
 
 ## Build scripts
-`3_BuildHud`, `6_HudUpdate`, `7_HudV2`, `16_UIPolish`, `20_RestyleHud`, `25_RealUI`, `26_ScaleUI`, `27_HudTidy`, `29_TopPills` in that order.
+`3_BuildHud`, `6_HudUpdate`, `7_HudV2`, `16_UIPolish`, `20_RestyleHud`, `25_RealUI`, `26_ScaleUI`, `27_HudTidy`, `29_TopPills`, `30_StairsAndHeights` in that order. Script 30 adds the HEIGHT button next to MIRROR in the build bar and the CEILING button in the HouseTools panel.

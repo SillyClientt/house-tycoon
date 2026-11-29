@@ -34,7 +34,9 @@ Eight tracks, one per house family (Hut Maker, Cottage Crafter, Family Builder, 
 - Many wall materials with per-cell costs (Brick 12, Wood 8, Plaster 10, Stone 16, plus colours, Shoji, Dark Timber, Iznik Tile, White Stone and more), tints, roof shapes, doors, windows.
 - Eleven room kinds (Bedroom, Bathroom, Kitchen, Dining, Living, Office, Playroom, Laundry, Gym, Game Room, Garage) recognised from the furniture inside. Pets have their own items. Rooms can be bright or dim.
 - Furniture has a cost, category, size and style tags. Royal pieces need the Royal pass; VIP pieces need VIP.
-- Stairs refund money when removed.
+- Wall height: each wall can be FULL, 3/4, HALF or LOW (H key or the HEIGHT button while the wall tool is on). Doors and windows need a full wall.
+- Ceiling height: each floor of each house can be 10, 12, 14 or 16 studs (C key or the CEILING button). Walls, doors, windows, roofs and stairs resize, and the floors above move up or down.
+- Stairs stretch to the ceiling height of the floor they stand on. Placing stairs clears the floor and roof above them and refunds that money.
 
 ## Residents (`ResidentConfigs`)
 When a house is sold or rented, residents (Roommate, Mom, Dad, Kid, Grandma by family size) walk the house and use furniture with an activity label and pose (sleep, sit, watch TV, cook). Kids are smaller.
