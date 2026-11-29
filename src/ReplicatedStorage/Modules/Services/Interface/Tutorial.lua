@@ -557,8 +557,35 @@ local function makePlan(Step: number): Plan?
 		return {Hint = 'Inside', Tap = roomCenter(lot, BLD_UTILS.GetCeiling(lot))}
 	end
 
-	local door = pickWall(lot, nil)
-	local wall = if config.Id == 'Window' then pickWall(lot, door and door.Name) else door
+	local wall = pickWall(lot, nil)
+
+	if config.Id == 'Window' then
+		local walls = BLD_UTILS.GetFolder(lot, 'Walls')
+		local doors = {}
+
+		for _, child in walls:GetChildren() do
+			if child:IsA('Model') then
+				table.insert(doors, child:GetPivot().Position)
+			end
+		end
+
+		local best = -1
+
+		for _, child in walls:GetChildren() do
+			if child:IsA('BasePart') then
+				local gap = math.huge
+
+				for _, spot in doors do
+					gap = math.min(gap, (child.Position - spot).Magnitude)
+				end
+
+				if gap > best then
+					best = gap
+					wall = child
+				end
+			end
+		end
+	end
 
 	if not wall then
 		return {Hint = 'OnWall'}
