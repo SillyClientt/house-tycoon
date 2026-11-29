@@ -633,8 +633,6 @@ local function setGhosts(List: {{CFrame: CFrame, Size: Vector3}}?)
 			ghost.CanCollide = false
 			ghost.CanQuery = false
 			ghost.CanTouch = false
-			ghost.CanQuery = false
-			ghost.CanTouch = false
 			ghost.CastShadow = false
 			ghost.Material = Enum.Material.Neon
 			ghost.Color = GHOST
