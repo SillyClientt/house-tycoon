@@ -287,13 +287,30 @@ end
 
 local function getSides(Lot: Instance): {{Edges: {string}, From: Vector2, To: Vector2}}
 	local x, z = getRoomCorner(Lot)
-
-	return {
+	local sides = {
 		{Edges = {'H_'..x..'_'..z, 'H_'..(x + 1)..'_'..z}, From = Vector2.new(x, z), To = Vector2.new(x + 2, z)},
 		{Edges = {'V_'..(x + 2)..'_'..z, 'V_'..(x + 2)..'_'..(z + 1)}, From = Vector2.new(x + 2, z), To = Vector2.new(x + 2, z + 2)},
 		{Edges = {'H_'..x..'_'..(z + 2), 'H_'..(x + 1)..'_'..(z + 2)}, From = Vector2.new(x + 2, z + 2), To = Vector2.new(x, z + 2)},
 		{Edges = {'V_'..x..'_'..z, 'V_'..x..'_'..(z + 1)}, From = Vector2.new(x, z + 2), To = Vector2.new(x, z)}
 	}
+	local camera = WKS.CurrentCamera
+
+	if camera then
+		local eye = camera.CFrame.Position
+		local far = {}
+
+		for _, side in sides do
+			local middle = (side.From + side.To) / 2
+
+			far[side] = (point(Lot, middle.X, middle.Y, 0) - eye).Magnitude
+		end
+
+		table.sort(sides, function(A, B)
+			return far[A] > far[B]
+		end)
+	end
+
+	return sides
 end
 
 local function edgeGhost(Lot: Instance, Key: string): {CFrame: CFrame, Size: Vector3}
