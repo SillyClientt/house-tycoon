@@ -297,7 +297,7 @@ local function getSides(Lot: Instance): {{Edges: {string}, From: Vector2, To: Ve
 
 	if camera then
 		local eye = camera.CFrame.Position
-		local far = {}
+		local far: {[any]: number} = {}
 
 		for _, side in sides do
 			local middle = (side.From + side.To) / 2
