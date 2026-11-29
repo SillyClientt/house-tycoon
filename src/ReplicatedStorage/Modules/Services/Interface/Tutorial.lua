@@ -35,6 +35,7 @@ local wanted: {[GuiObject]: boolean} = {}
 local locked: {[GuiObject]: boolean} = {}
 local target: GuiObject? = nil
 local touring = false
+local cardSize: UDim2
 
 local function getStep(): number?
 	local step = plr:GetAttribute('TutorialStep')
@@ -196,6 +197,23 @@ local function getFocus(Step: number): GuiObject?
 	return nil
 end
 
+local function placeCard()
+	local profile = hud:FindFirstChild('Profile') :: GuiObject?
+	local screen = gui.AbsoluteSize
+	local shape = card:FindFirstChildOfClass('UIAspectRatioConstraint')
+	local aspect = if shape then shape.AspectRatio else 4.5
+
+	local width = cardSize.X.Scale * screen.X
+	local edge = if profile then profile.AbsolutePosition.X + profile.AbsoluteSize.X - gui.AbsolutePosition.X + 12 else 0
+	local room = screen.X - edge * 2
+
+	if room > 0 and width > room then
+		card.Size = UDim2.fromOffset(room, room / aspect)
+	else
+		card.Size = cardSize
+	end
+end
+
 local function showCard(Step: number?)
 	local index = Step
 
@@ -296,6 +314,7 @@ local function refresh()
 	local step = getStep()
 
 	applyLocks()
+	placeCard()
 	showCard(if step and step ~= DONE then step else nil)
 
 	if not touring then
@@ -306,6 +325,7 @@ end
 function Tutorial:Init()
 	gui = plrGui:WaitForChild('Tutorial') :: ScreenGui
 	card = gui:WaitForChild('Card') :: Frame
+	cardSize = card.Size
 	focus = gui:WaitForChild('Focus') :: Frame
 	finger = gui:WaitForChild('Finger') :: ImageLabel
 	tour = gui:WaitForChild('Tour') :: Frame

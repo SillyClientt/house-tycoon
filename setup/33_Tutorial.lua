@@ -89,9 +89,9 @@ icon.Image = ICONS.House
 icon.ScaleType = Enum.ScaleType.Fit
 icon.ZIndex = 6
 
-text(card, 'Step', Vector2.new(300, 20), CARD, Vector2.new(118, 8), 'STEP 1 OF 9', 17, nil, THEME.Colors.Sun)
-text(card, 'Title', Vector2.new(368, 30), CARD, Vector2.new(118, 28), 'GET YOUR OWN STREET!', 30)
-text(card, 'Body', Vector2.new(368, 46), CARD, Vector2.new(118, 58), 'FOLLOW THE ARROW AND STAND ON THE GLOWING PAD.', 19)
+text(card, 'Step', Vector2.new(300, 20), CARD, Vector2.new(118, 8), 'STEP 1 OF 9', 26, nil, THEME.Colors.Sun)
+text(card, 'Title', Vector2.new(368, 30), CARD, Vector2.new(118, 28), 'GET YOUR OWN STREET!', 46)
+text(card, 'Body', Vector2.new(368, 46), CARD, Vector2.new(118, 58), 'FOLLOW THE ARROW AND STAND ON THE GLOWING PAD.', 30)
 
 local skip = button(card, 'Skip', Vector2.new(92, 36), CARD, Vector2.new(CARD.X - 82, -22), 'SKIP', THEME.Colors.Cherry)
 skip.Visible = false
