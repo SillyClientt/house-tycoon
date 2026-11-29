@@ -201,7 +201,7 @@ local function pickCorner(Lot: Instance): Vector2?
 	end
 
 	local view = camera.ViewportSize
-	local top = card.AbsolutePosition.Y + card.AbsoluteSize.Y + 40
+	local top = view.Y * 0.12
 	local bottom = if buildBar.Visible then buildBar.AbsolutePosition.Y - 40 else view.Y * 0.7
 	local centre = camera:WorldToViewportPoint(board.Position)
 	local edge = camera:WorldToViewportPoint(board.Position + board.CFrame.RightVector * board.Size.X / 2)
@@ -677,7 +677,7 @@ local function placeCard()
 end
 
 local function showCard(Step: number?, Plan: Plan?)
-	card.Visible = Step ~= nil and Plan ~= nil and not touring
+	card.Visible = Step ~= nil and Plan ~= nil and Plan.Drag == nil and not touring
 
 	if not Step or not Plan then
 		return
