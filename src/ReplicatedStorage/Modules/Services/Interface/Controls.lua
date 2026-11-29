@@ -46,11 +46,11 @@ function Controls:Init()
 	end
 
 	stopBtn.Activated:Connect(function()
-		if placing then
+		if FRN_Client:GetPlacing() then
 			FRN_Client:StopPlacing()
 		end
 
-		if building then
+		if BLD_Client:GetMode() ~= 'None' then
 			BLD_Client:SetMode('None')
 		end
 	end)
