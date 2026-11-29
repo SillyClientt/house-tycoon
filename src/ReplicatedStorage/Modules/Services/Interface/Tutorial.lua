@@ -189,20 +189,59 @@ local function point(Lot: Instance, X: number, Z: number, Y: number): Vector3
 	return GRD_UTILS.ToWorld(Lot, Vector3.new(X * CELL - HALF, Y, Z * CELL - HALF)).Position
 end
 
-local function getRoomCorner(Lot: Instance): (number, number)
-	local bounds = GRD_UTILS.GetBounds(Lot)
-	local cells = bounds.X1 - bounds.X0
-	local x = bounds.X0 + 2
+local rooms: {[Instance]: Vector2} = {}
+
+local function pickCorner(Lot: Instance): Vector2?
+	local camera = WKS.CurrentCamera
 	local board = Lot:FindFirstChild('Board') :: BasePart?
 
-	if not board then
-		return x, bounds.Z0 + cells // 2 - 1
+	if not camera or not board or BLD_Client:GetMode() == 'None' then
+		return nil
 	end
 
-	local near = (point(Lot, x, bounds.Z0, 0) - board.Position).Magnitude
-	local far = (point(Lot, x, bounds.Z1, 0) - board.Position).Magnitude
+	local view = camera.ViewportSize
+	local boardPos, boardSeen = camera:WorldToViewportPoint(board.Position)
+	local bounds = GRD_UTILS.GetBounds(Lot)
+	local best: Vector2? = nil
+	local bestScore = -math.huge
 
-	return x, if near < far then bounds.Z0 + 1 else bounds.Z1 - 3
+	for x = bounds.X0 + 1, bounds.X1 - 3 do
+		for z = bounds.Z0 + 1, bounds.Z1 - 3 do
+			local spot, seen = camera:WorldToViewportPoint(point(Lot, x + 1, z + 1, 0))
+
+			if seen and spot.Y > view.Y * 0.32 and spot.Y < view.Y * 0.62 and spot.X > view.X * 0.2 and spot.X < view.X * 0.8 then
+				local away = if boardSeen then (Vector2.new(spot.X, spot.Y) - Vector2.new(boardPos.X, boardPos.Y)).Magnitude else 0
+				local score = away - math.abs(spot.X - view.X / 2) * 0.5
+
+				if score > bestScore then
+					bestScore = score
+					best = Vector2.new(x, z)
+				end
+			end
+		end
+	end
+
+	return best
+end
+
+local function getRoomCorner(Lot: Instance): (number, number)
+	local saved = rooms[Lot]
+
+	if not saved then
+		saved = pickCorner(Lot)
+
+		if saved then
+			rooms[Lot] = saved
+		end
+	end
+
+	if saved then
+		return saved.X, saved.Y
+	end
+
+	local bounds = GRD_UTILS.GetBounds(Lot)
+
+	return bounds.X0 + 2, bounds.Z0 + (bounds.Z1 - bounds.Z0) // 2 - 1
 end
 
 local function getSides(Lot: Instance): {{Edges: {string}, From: Vector2, To: Vector2}}
