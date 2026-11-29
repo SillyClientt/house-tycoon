@@ -190,17 +190,22 @@ local function point(Lot: Instance, X: number, Z: number, Y: number): Vector3
 end
 
 local rooms: {[Instance]: Vector2} = {}
+local buildSince = 0
 
 local function pickCorner(Lot: Instance): Vector2?
 	local camera = WKS.CurrentCamera
 	local board = Lot:FindFirstChild('Board') :: BasePart?
 
-	if not camera or not board or BLD_Client:GetMode() == 'None' then
+	if not camera or not board or BLD_Client:GetMode() == 'None' or os.clock() - buildSince < 1.5 then
 		return nil
 	end
 
 	local view = camera.ViewportSize
-	local boardPos, boardSeen = camera:WorldToViewportPoint(board.Position)
+	local top = card.AbsolutePosition.Y + card.AbsoluteSize.Y + 40
+	local bottom = if buildBar.Visible then buildBar.AbsolutePosition.Y - 40 else view.Y * 0.7
+	local centre = camera:WorldToViewportPoint(board.Position)
+	local edge = camera:WorldToViewportPoint(board.Position + board.CFrame.RightVector * board.Size.X / 2)
+	local clear = math.abs(edge.X - centre.X) + 60
 	local bounds = GRD_UTILS.GetBounds(Lot)
 	local best: Vector2? = nil
 	local bestScore = -math.huge
@@ -208,10 +213,10 @@ local function pickCorner(Lot: Instance): Vector2?
 	for x = bounds.X0 + 1, bounds.X1 - 3 do
 		for z = bounds.Z0 + 1, bounds.Z1 - 3 do
 			local spot, seen = camera:WorldToViewportPoint(point(Lot, x + 1, z + 1, 0))
+			local gap = math.abs(spot.X - centre.X)
 
-			if seen and spot.Y > view.Y * 0.32 and spot.Y < view.Y * 0.62 and spot.X > view.X * 0.2 and spot.X < view.X * 0.8 then
-				local away = if boardSeen then (Vector2.new(spot.X, spot.Y) - Vector2.new(boardPos.X, boardPos.Y)).Magnitude else 0
-				local score = away - math.abs(spot.X - view.X / 2) * 0.5
+			if seen and spot.Y > top and spot.Y < bottom and gap > clear and spot.X > 60 and spot.X < view.X - 60 then
+				local score = -math.abs(gap - clear) - math.abs(spot.Y - (top + bottom) / 2) * 0.5
 
 				if score > bestScore then
 					bestScore = score
@@ -780,6 +785,12 @@ function Tutorial:Init()
 	end)
 
 	BLD_CSignals.ModeChanged:Connect(function(Mode)
+		if Mode == 'None' then
+			buildSince = 0
+		elseif buildSince == 0 then
+			buildSince = os.clock()
+		end
+
 		local step = getStep()
 		local tool = getTool(Mode)
 
