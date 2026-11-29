@@ -192,7 +192,7 @@ end
 local function getRoomCorner(Lot: Instance): (number, number)
 	local bounds = GRD_UTILS.GetBounds(Lot)
 	local cells = bounds.X1 - bounds.X0
-	local x = bounds.X0 + cells // 2 - 1
+	local x = bounds.X0 + 2
 	local board = Lot:FindFirstChild('Board') :: BasePart?
 
 	if not board then
@@ -202,7 +202,7 @@ local function getRoomCorner(Lot: Instance): (number, number)
 	local near = (point(Lot, x, bounds.Z0, 0) - board.Position).Magnitude
 	local far = (point(Lot, x, bounds.Z1, 0) - board.Position).Magnitude
 
-	return x, if near < far then bounds.Z0 + 2 else bounds.Z1 - 4
+	return x, if near < far then bounds.Z0 + 1 else bounds.Z1 - 3
 end
 
 local function getSides(Lot: Instance): {{Edges: {string}, From: Vector2, To: Vector2}}
