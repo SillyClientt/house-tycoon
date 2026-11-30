@@ -580,7 +580,7 @@ function JobUtils.EstimateCost(TypeId: string, StyleId: string): number
 		+ jobType.Tiles * average(BLD_CONFIGS.Floors, style.Floors, 8)
 		+ (jobType.Doors + rooms) * BLD_CONFIGS.Doors.Door.Cost
 		+ jobType.Windows * BLD_CONFIGS.Windows.Window.Cost
-		+ (if bed then bed.Cost else 150)
+		+ (if bed then bed.Cost else 300)
 		+ rooms * 110
 		+ jobType.Items * average(FRN_CONFIGS.Items, style.Items, 60))
 end

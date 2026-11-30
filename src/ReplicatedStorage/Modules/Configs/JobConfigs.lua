@@ -1,14 +1,15 @@
 --!strict
 local JobConfigs = {}
 
-JobConfigs.SellMultiplier = 1.5
+-- economy balance (30 Nov 2026): was 1.5 / 0.2 / rent 0.06
+JobConfigs.SellMultiplier = 1.25
 JobConfigs.StarPoints = 20
-JobConfigs.StarMultiplier = 0.2
+JobConfigs.StarMultiplier = 0.1
 JobConfigs.StarBonus = 0.2
 JobConfigs.FreeTileBonus = 4
 JobConfigs.SafeShare = 0.7
 JobConfigs.StretchShare = 1.6
-JobConfigs.RentShare = 0.06
+JobConfigs.RentShare = 0.02
 JobConfigs.RentInterval = 30
 JobConfigs.StyleShare = 0.7
 JobConfigs.OfferCount = 3

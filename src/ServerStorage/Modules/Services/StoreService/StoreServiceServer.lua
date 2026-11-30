@@ -226,6 +226,9 @@ local function loadPlayer(Player: Player)
 		end
 	end
 
+	-- when the starter pack popup was last shown, so it shows at most once a day
+	Player:SetAttribute('StarterOfferAt', if typeof(store.StarterOfferAt) == 'number' then store.StarterOfferAt else 0)
+
 	if typeof(store.BoostUntil) == 'number' and store.BoostUntil > os.time() then
 		Player:SetAttribute('BoostUntil', store.BoostUntil)
 
@@ -276,6 +279,18 @@ function StoreServiceServer:Init()
 			celebrate(Player, 'PASS UNLOCKED!', config.Name)
 			ANL_SSignals.Track:Fire(Player, 'PurchaseDone', 1, config.Id)
 		end
+	end)
+
+	RPS.Remotes.StoreService.StarterShown.OnServerEvent:Connect(function(Player)
+		local last = Player:GetAttribute('StarterOfferAt')
+
+		-- only the first call in a gap counts, so spamming it does nothing
+		if not DAT_Server:hasProfile(Player) or (typeof(last) == 'number' and os.time() - last < STR_CONFIGS.StarterOfferGap) then
+			return
+		end
+
+		Player:SetAttribute('StarterOfferAt', os.time())
+		DAT_Server:set(Player, {'Store', 'StarterOfferAt'}, os.time(), true)
 	end)
 
 	local function added(Player: Player)

@@ -175,6 +175,15 @@ local function starterOffer()
 		return
 	end
 
+	-- shown already today (in this or an earlier visit): don't show it again
+	local last = plr:GetAttribute('StarterOfferAt')
+
+	if typeof(last) ~= 'number' or os.time() - last < STR_CONFIGS.StarterOfferGap then
+		return
+	end
+
+	RPS.Remotes.StoreService.StarterShown:FireServer()
+
 	for _, config in STR_CONFIGS.Products do
 		if config.Id == 'Starter' and config.ProductId > 0 then
 			open('Packs')

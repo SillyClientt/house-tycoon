@@ -18,18 +18,19 @@ BuildConfigs.WallRises = {
 	{Rise = 0.25, Name = 'LOW'}
 }
 
+-- prices raised x1.5 on 30 Nov 2026 (economy balance)
 BuildConfigs.Walls = {
 	Brick = {
 		Order = 1,
 		Name = 'Brick',
-		Cost = 12,
+		Cost = 18,
 		Placeholder = RPS.Assets.Walls.Brick
 	},
 
 	Wood = {
 		Order = 2,
 		Name = 'Wood',
-		Cost = 8,
+		Cost = 12,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(176, 118, 70)
 	},
@@ -37,7 +38,7 @@ BuildConfigs.Walls = {
 	Plaster = {
 		Order = 3,
 		Name = 'Plaster',
-		Cost = 10,
+		Cost = 15,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(245, 238, 225)
 	},
@@ -45,7 +46,7 @@ BuildConfigs.Walls = {
 	Stone = {
 		Order = 4,
 		Name = 'Stone',
-		Cost = 16,
+		Cost = 24,
 		Material = Enum.Material.Cobblestone,
 		Color = Color3.fromRGB(150, 150, 155)
 	},
@@ -53,7 +54,7 @@ BuildConfigs.Walls = {
 	Bubblegum = {
 		Order = 5,
 		Name = 'Bubblegum',
-		Cost = 10,
+		Cost = 15,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(255, 140, 200)
 	},
@@ -61,7 +62,7 @@ BuildConfigs.Walls = {
 	Minty = {
 		Order = 6,
 		Name = 'Minty',
-		Cost = 10,
+		Cost = 15,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(130, 230, 180)
 	},
@@ -69,7 +70,7 @@ BuildConfigs.Walls = {
 	Sky = {
 		Order = 7,
 		Name = 'Sky',
-		Cost = 10,
+		Cost = 15,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(120, 190, 255)
 	},
@@ -77,7 +78,7 @@ BuildConfigs.Walls = {
 	Shoji = {
 		Order = 8,
 		Name = 'Shoji Paper',
-		Cost = 11,
+		Cost = 17,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(246, 240, 222)
 	},
@@ -85,7 +86,7 @@ BuildConfigs.Walls = {
 	DarkTimber = {
 		Order = 9,
 		Name = 'Dark Timber',
-		Cost = 12,
+		Cost = 18,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(78, 52, 38)
 	},
@@ -93,7 +94,7 @@ BuildConfigs.Walls = {
 	IznikTile = {
 		Order = 10,
 		Name = 'Iznik Tile',
-		Cost = 15,
+		Cost = 23,
 		Material = Enum.Material.CeramicTiles,
 		Color = Color3.fromRGB(40, 110, 200)
 	},
@@ -101,7 +102,7 @@ BuildConfigs.Walls = {
 	WhiteStone = {
 		Order = 11,
 		Name = 'White Stone',
-		Cost = 13,
+		Cost = 20,
 		Material = Enum.Material.Limestone,
 		Color = Color3.fromRGB(236, 230, 214)
 	},
@@ -109,7 +110,7 @@ BuildConfigs.Walls = {
 	Sandstone = {
 		Order = 12,
 		Name = 'Sandstone',
-		Cost = 13,
+		Cost = 20,
 		Material = Enum.Material.Sandstone,
 		Color = Color3.fromRGB(222, 190, 138)
 	},
@@ -117,7 +118,7 @@ BuildConfigs.Walls = {
 	PalmWood = {
 		Order = 13,
 		Name = 'Palm Wood',
-		Cost = 11,
+		Cost = 17,
 		Material = Enum.Material.Wood,
 		Color = Color3.fromRGB(160, 118, 70)
 	},
@@ -125,7 +126,7 @@ BuildConfigs.Walls = {
 	Siding = {
 		Order = 14,
 		Name = 'White Siding',
-		Cost = 10,
+		Cost = 15,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(242, 244, 248)
 	},
@@ -133,7 +134,7 @@ BuildConfigs.Walls = {
 	Adobe = {
 		Order = 15,
 		Name = 'Adobe Clay',
-		Cost = 10,
+		Cost = 15,
 		Material = Enum.Material.Ground,
 		Color = Color3.fromRGB(200, 118, 78)
 	},
@@ -141,7 +142,7 @@ BuildConfigs.Walls = {
 	Stucco = {
 		Order = 16,
 		Name = 'Sunny Stucco',
-		Cost = 11,
+		Cost = 17,
 		Material = Enum.Material.Plaster,
 		Color = Color3.fromRGB(252, 214, 120)
 	},
@@ -149,7 +150,7 @@ BuildConfigs.Walls = {
 	WhiteWood = {
 		Order = 17,
 		Name = 'Snow Wood',
-		Cost = 11,
+		Cost = 17,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(232, 228, 220)
 	},
@@ -157,7 +158,7 @@ BuildConfigs.Walls = {
 	FalunRed = {
 		Order = 18,
 		Name = 'Falun Red',
-		Cost = 11,
+		Cost = 17,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(150, 40, 36)
 	},
@@ -165,7 +166,7 @@ BuildConfigs.Walls = {
 	RedLacquer = {
 		Order = 19,
 		Name = 'Red Lacquer',
-		Cost = 14,
+		Cost = 21,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(185, 30, 32)
 	},
@@ -173,7 +174,7 @@ BuildConfigs.Walls = {
 	GreyBrick = {
 		Order = 20,
 		Name = 'Grey Brick',
-		Cost = 12,
+		Cost = 18,
 		Material = Enum.Material.Brick,
 		Color = Color3.fromRGB(125, 125, 135)
 	},
@@ -181,7 +182,7 @@ BuildConfigs.Walls = {
 	Zellige = {
 		Order = 21,
 		Name = 'Zellige Tile',
-		Cost = 15,
+		Cost = 23,
 		Material = Enum.Material.CeramicTiles,
 		Color = Color3.fromRGB(30, 140, 120)
 	},
@@ -189,7 +190,7 @@ BuildConfigs.Walls = {
 	Ochre = {
 		Order = 22,
 		Name = 'Ochre Clay',
-		Cost = 11,
+		Cost = 17,
 		Material = Enum.Material.Plaster,
 		Color = Color3.fromRGB(212, 132, 62)
 	},
@@ -208,7 +209,7 @@ BuildConfigs.Floors = {
 	Wood = {
 		Order = 1,
 		Name = 'Wood',
-		Cost = 4,
+		Cost = 6,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(160, 105, 62)
 	},
@@ -216,7 +217,7 @@ BuildConfigs.Floors = {
 	Tile = {
 		Order = 2,
 		Name = 'Tile',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.Marble,
 		Color = Color3.fromRGB(235, 235, 240)
 	},
@@ -224,7 +225,7 @@ BuildConfigs.Floors = {
 	Carpet = {
 		Order = 3,
 		Name = 'Carpet',
-		Cost = 5,
+		Cost = 8,
 		Material = Enum.Material.Fabric,
 		Color = Color3.fromRGB(200, 70, 80)
 	},
@@ -232,7 +233,7 @@ BuildConfigs.Floors = {
 	Lemon = {
 		Order = 4,
 		Name = 'Lemon',
-		Cost = 5,
+		Cost = 8,
 		Material = Enum.Material.Fabric,
 		Color = Color3.fromRGB(255, 220, 80)
 	},
@@ -240,7 +241,7 @@ BuildConfigs.Floors = {
 	Grape = {
 		Order = 5,
 		Name = 'Grape',
-		Cost = 5,
+		Cost = 8,
 		Material = Enum.Material.Fabric,
 		Color = Color3.fromRGB(170, 120, 230)
 	},
@@ -248,7 +249,7 @@ BuildConfigs.Floors = {
 	Tatami = {
 		Order = 6,
 		Name = 'Tatami',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.Fabric,
 		Color = Color3.fromRGB(205, 196, 128)
 	},
@@ -256,7 +257,7 @@ BuildConfigs.Floors = {
 	TurkishRug = {
 		Order = 7,
 		Name = 'Turkish Rug',
-		Cost = 7,
+		Cost = 11,
 		Material = Enum.Material.Carpet,
 		Color = Color3.fromRGB(170, 38, 48)
 	},
@@ -264,7 +265,7 @@ BuildConfigs.Floors = {
 	MajlisCarpet = {
 		Order = 8,
 		Name = 'Majlis Carpet',
-		Cost = 7,
+		Cost = 11,
 		Material = Enum.Material.Carpet,
 		Color = Color3.fromRGB(196, 92, 40)
 	},
@@ -272,7 +273,7 @@ BuildConfigs.Floors = {
 	Terracotta = {
 		Order = 9,
 		Name = 'Terracotta',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.CeramicTiles,
 		Color = Color3.fromRGB(200, 100, 60)
 	},
@@ -280,7 +281,7 @@ BuildConfigs.Floors = {
 	LightOak = {
 		Order = 10,
 		Name = 'Light Oak',
-		Cost = 5,
+		Cost = 8,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(226, 196, 150)
 	},
@@ -288,7 +289,7 @@ BuildConfigs.Floors = {
 	DarkWood = {
 		Order = 11,
 		Name = 'Dark Wood',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(92, 56, 36)
 	},
@@ -296,7 +297,7 @@ BuildConfigs.Floors = {
 	Mosaic = {
 		Order = 12,
 		Name = 'Mosaic',
-		Cost = 7,
+		Cost = 11,
 		Material = Enum.Material.CeramicTiles,
 		Color = Color3.fromRGB(60, 140, 170)
 	},
@@ -315,7 +316,7 @@ BuildConfigs.Roofs = {
 	RedTiles = {
 		Order = 1,
 		Name = 'Red Tiles',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.Slate,
 		Color = Color3.fromRGB(200, 70, 55)
 	},
@@ -323,7 +324,7 @@ BuildConfigs.Roofs = {
 	BlueTiles = {
 		Order = 2,
 		Name = 'Blue Tiles',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.Slate,
 		Color = Color3.fromRGB(70, 120, 210)
 	},
@@ -331,7 +332,7 @@ BuildConfigs.Roofs = {
 	Shingles = {
 		Order = 3,
 		Name = 'Wood Shingles',
-		Cost = 5,
+		Cost = 8,
 		Material = Enum.Material.WoodPlanks,
 		Color = Color3.fromRGB(125, 85, 55)
 	},
@@ -339,7 +340,7 @@ BuildConfigs.Roofs = {
 	Thatch = {
 		Order = 4,
 		Name = 'Straw Thatch',
-		Cost = 5,
+		Cost = 8,
 		Material = Enum.Material.Grass,
 		Color = Color3.fromRGB(215, 180, 95)
 	},
@@ -347,7 +348,7 @@ BuildConfigs.Roofs = {
 	GreenTiles = {
 		Order = 5,
 		Name = 'Jade Tiles',
-		Cost = 7,
+		Cost = 11,
 		Material = Enum.Material.Slate,
 		Color = Color3.fromRGB(60, 150, 110)
 	},
@@ -355,7 +356,7 @@ BuildConfigs.Roofs = {
 	Concrete = {
 		Order = 6,
 		Name = 'Flat Concrete',
-		Cost = 4,
+		Cost = 6,
 		Material = Enum.Material.Concrete,
 		Color = Color3.fromRGB(225, 222, 214)
 	},
@@ -363,7 +364,7 @@ BuildConfigs.Roofs = {
 	Bubblegum = {
 		Order = 7,
 		Name = 'Bubblegum',
-		Cost = 6,
+		Cost = 9,
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(255, 140, 200)
 	},
@@ -371,7 +372,7 @@ BuildConfigs.Roofs = {
 	Snow = {
 		Order = 8,
 		Name = 'Snowy',
-		Cost = 7,
+		Cost = 11,
 		Material = Enum.Material.Snow,
 		Color = Color3.fromRGB(240, 246, 255)
 	},
@@ -379,7 +380,7 @@ BuildConfigs.Roofs = {
 	Gold = {
 		Order = 9,
 		Name = 'Golden',
-		Cost = 15,
+		Cost = 23,
 		Material = Enum.Material.Foil,
 		Color = Color3.fromRGB(240, 195, 60)
 	}
@@ -389,7 +390,7 @@ BuildConfigs.Doors = {
 	Door = {
 		Order = 1,
 		Name = 'Wood Door',
-		Cost = 30,
+		Cost = 45,
 		Bottom = 0,
 		Top = 7,
 		Color = Color3.fromRGB(170, 110, 60),
@@ -399,7 +400,7 @@ BuildConfigs.Doors = {
 	CottageDoor = {
 		Order = 2,
 		Name = 'Cottage Door',
-		Cost = 35,
+		Cost = 53,
 		Bottom = 0,
 		Top = 7,
 		Color = Color3.fromRGB(90, 170, 110),
@@ -409,7 +410,7 @@ BuildConfigs.Doors = {
 	CandyDoor = {
 		Order = 3,
 		Name = 'Candy Door',
-		Cost = 40,
+		Cost = 60,
 		Bottom = 0,
 		Top = 7,
 		Color = Color3.fromRGB(255, 140, 200),
@@ -419,7 +420,7 @@ BuildConfigs.Doors = {
 	GlassDoor = {
 		Order = 4,
 		Name = 'Glass Door',
-		Cost = 45,
+		Cost = 68,
 		Bottom = 0,
 		Top = 7.5,
 		Color = Color3.fromRGB(170, 220, 255),
@@ -430,7 +431,7 @@ BuildConfigs.Doors = {
 	RoyalDoor = {
 		Order = 5,
 		Name = 'Royal Door',
-		Cost = 60,
+		Cost = 90,
 		Bottom = 0,
 		Top = 8,
 		Color = Color3.fromRGB(190, 40, 50),
@@ -443,7 +444,7 @@ BuildConfigs.Windows = {
 	Window = {
 		Order = 1,
 		Name = 'Classic Window',
-		Cost = 25,
+		Cost = 38,
 		Bottom = 3,
 		Top = 7,
 		Color = Color3.fromRGB(170, 220, 255),
@@ -453,7 +454,7 @@ BuildConfigs.Windows = {
 	ShutterWindow = {
 		Order = 2,
 		Name = 'Shutter Window',
-		Cost = 35,
+		Cost = 53,
 		Bottom = 3,
 		Top = 7,
 		Color = Color3.fromRGB(170, 220, 255),
@@ -464,7 +465,7 @@ BuildConfigs.Windows = {
 	FlowerWindow = {
 		Order = 3,
 		Name = 'Flower Window',
-		Cost = 40,
+		Cost = 60,
 		Bottom = 3,
 		Top = 7,
 		Color = Color3.fromRGB(170, 220, 255),
@@ -475,7 +476,7 @@ BuildConfigs.Windows = {
 	BigWindow = {
 		Order = 4,
 		Name = 'Big Window',
-		Cost = 40,
+		Cost = 60,
 		Bottom = 1.5,
 		Top = 8.5,
 		Color = Color3.fromRGB(190, 230, 255)
@@ -484,7 +485,7 @@ BuildConfigs.Windows = {
 	ColorWindow = {
 		Order = 5,
 		Name = 'Colorful Window',
-		Cost = 45,
+		Cost = 68,
 		Bottom = 3,
 		Top = 7.5,
 		Color = Color3.fromRGB(255, 170, 220),
