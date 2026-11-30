@@ -174,7 +174,14 @@ function FurnitureUtils.IsFlat(Id: string?): boolean
 
 	local config = FRN_CONFIGS.Items[Id]
 
-	return not (config and config.Hole) and FurnitureUtils.GetHeight(Id) <= FLAT_HEIGHT
+	if config and config.Hole then
+		return false
+	end
+
+	-- every rug counts (their hitboxes are up to 1 stud tall), plus anything really thin
+	local name = if config then string.upper(config.Name) else ''
+
+	return string.find(name, 'RUG') ~= nil or string.find(Id, 'Rug') ~= nil or FurnitureUtils.GetHeight(Id) <= FLAT_HEIGHT
 end
 
 -- a rug dropped close to another rug slides over so they touch, and lines up with it
