@@ -12,6 +12,8 @@ local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
 local plrGui = (PLS.LocalPlayer :: Player).PlayerGui
 
+local TOUCH_WIDTH = 260
+
 local hue, saturation, value = 0, 1, 1
 
 local function drag(Area: GuiButton, Callback: (number, number) -> ())
@@ -147,9 +149,11 @@ function PlaceColour:Init()
 			bottom = tools.AbsolutePosition.Y - hud.AbsolutePosition.Y - 8
 		end
 
-		local full = panel.AbsoluteSize.Y / math.max(fit.Scale, 0.01)
-
-		local goal = math.clamp((bottom - 70) / math.max(full, 1), 0.5, 1)
+		local base = panel.AbsoluteSize / math.max(fit.Scale, 0.01)
+		local wanted = math.max(1, TOUCH_WIDTH / math.max(base.X, 1))
+		local tallest = (bottom - 70) / math.max(base.Y, 1)
+		local widest = hud.AbsoluteSize.X * 0.6 / math.max(base.X, 1)
+		local goal = math.clamp(math.min(wanted, tallest, widest), 0.5, 2)
 
 		panel:SetAttribute('Fit', goal)
 		fit.Scale = goal
