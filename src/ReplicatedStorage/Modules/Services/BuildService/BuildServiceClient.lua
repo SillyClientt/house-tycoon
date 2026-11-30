@@ -24,6 +24,7 @@ local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 local INP_UTILS = require(RPS.Modules.Utils.InputUtils)
 
 local CELL = PLT_CONFIGS.CellSize
+local WALL_REACH = 0.6
 
 local plr = PLS.LocalPlayer
 local remotes = RPS.Remotes.BuildService
@@ -387,6 +388,36 @@ local function getHoveredItem(): (Instance?, string?, Model?, BasePart?)
 	end
 
 	return nil, nil, nil, nil
+end
+
+local function nearestWall(): (Instance?, Model?)
+	local lot, point = PLT_Client:PickLot()
+	local builds = lot and lot:FindFirstChild('Builds')
+	local walls = builds and builds:FindFirstChild('Walls')
+
+	if not lot or not point or not walls then
+		return nil, nil
+	end
+
+	local gx, gz = GRD_UTILS.ToGrid(lot, point)
+	local best: Instance? = nil
+	local bestDistance = WALL_REACH
+
+	for _, wall in walls:GetChildren() do
+		local dir, x, z = GRD_UTILS.ParseEdgeKey(wall.Name)
+
+		if dir then
+			local along = if dir == 'H' then gx - (x + 0.5) else gz - (z + 0.5)
+			local across = if dir == 'H' then gz - z else gx - x
+			local distance = math.max(math.abs(along) - 0.5, 0) + math.abs(across)
+
+			if distance < bestDistance then
+				best, bestDistance = wall, distance
+			end
+		end
+	end
+
+	return best, if best then lot else nil
 end
 
 local function setHighlight(Item: Instance, Color: Color3)
@@ -837,6 +868,11 @@ function BuildServiceClient:UpdateOpening()
 	local id = BuildServiceClient.Selected[OPENING_TOOLS[mode]]
 	local config = BLD_CONFIGS.Openings[id]
 	local item, folder, lot = getHoveredItem()
+
+	if not item or not lot or folder ~= 'Walls' then
+		item, lot = nearestWall()
+		folder = if item then 'Walls' else nil
+	end
 
 	if not item or not lot or folder ~= 'Walls' then
 		clearHighlight()

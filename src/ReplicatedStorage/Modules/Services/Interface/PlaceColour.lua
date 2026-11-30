@@ -138,6 +138,20 @@ function PlaceColour:Init()
 
 	fit.Parent = panel
 
+	local close = (hud:WaitForChild('Catalogue') :: Frame):WaitForChild('Close'):Clone() :: TextButton
+
+	close.Name = 'Close'
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.fromScale(0.93, 0.1)
+	close.Size = UDim2.fromScale(0.13, 0.195)
+	close.Parent = panel
+
+	INT_UTILS.Bounce(close)
+
+	close.Activated:Connect(function()
+		panel.Visible = false
+	end)
+
 	local function place()
 		if not panel.Visible then
 			return
