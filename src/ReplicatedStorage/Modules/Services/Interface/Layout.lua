@@ -465,6 +465,10 @@ local function lay()
 		areaRight = math.min(areaRight, box.X - gap)
 	end
 
+	if jump then
+		areaRight = math.min(areaRight, jump.X - gap)
+	end
+
 	local areaTop = gap
 
 	for _, box in leftBoxes do
