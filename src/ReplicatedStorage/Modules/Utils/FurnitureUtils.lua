@@ -70,12 +70,40 @@ function FurnitureUtils.Stretch(Model: Model, Height: number)
 	end
 end
 
+local function isStep(Part: BasePart): boolean
+	if Part:IsA('WedgePart') or Part:IsA('TrussPart') then
+		return true
+	end
+
+	local up = Part.CFrame:VectorToObjectSpace(Vector3.yAxis)
+
+	for _, axis in {'X', 'Y', 'Z'} do
+		if math.abs((up :: any)[axis]) > 0.99 then
+			return (Part.Size :: any)[axis] <= 2.5
+		end
+	end
+
+	return false
+end
+
+function FurnitureUtils.SoftenStairs(Model: Model)
+	for _, part in Model:GetDescendants() do
+		if part:IsA('BasePart') and part.CanCollide and not isStep(part) then
+			part.CanCollide = false
+		end
+	end
+end
+
 function FurnitureUtils.CreateModel(Id: string, Lot: Instance?): Model
 	local model = (FurnitureUtils.GetAsset(Id) :: Model):Clone()
 	local config = FRN_CONFIGS.Items[Id]
 
-	if Lot and config and config.Hole then
-		FurnitureUtils.Stretch(model, BLD_UTILS.GetCeiling(Lot))
+	if config and config.Hole then
+		if Lot then
+			FurnitureUtils.Stretch(model, BLD_UTILS.GetCeiling(Lot))
+		end
+
+		FurnitureUtils.SoftenStairs(model)
 	end
 
 	return model

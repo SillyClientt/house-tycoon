@@ -20,6 +20,28 @@ local FULL_SIZE = {
 	ProportionScale = 0
 }
 
+local MIN_HEIGHT = 4.6
+local BODY = {'Torso', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg'}
+
+local function bodyHeight(Character: Model): number
+	local head = Character:FindFirstChild('Head') :: BasePart?
+	local low = math.huge
+
+	for _, name in {'LeftFoot', 'RightFoot'} do
+		local foot = Character:FindFirstChild(name) :: BasePart?
+
+		if foot then
+			low = math.min(low, foot.Position.Y - foot.Size.Y / 2)
+		end
+	end
+
+	if not head or low == math.huge then
+		return MIN_HEIGHT
+	end
+
+	return head.Position.Y + head.Size.Y / 2 - low
+end
+
 local function fullSize(Character: Model)
 	local humanoid = Character:WaitForChild('Humanoid', 10) :: Humanoid?
 
@@ -43,6 +65,15 @@ local function fullSize(Character: Model)
 	end
 
 	if changed then
+		pcall(humanoid.ApplyDescription, humanoid, description)
+		task.wait(0.2)
+	end
+
+	if Character.Parent and bodyHeight(Character) < MIN_HEIGHT then
+		for _, key in BODY do
+			(description :: any)[key] = 0
+		end
+
 		pcall(humanoid.ApplyDescription, humanoid, description)
 	end
 end
