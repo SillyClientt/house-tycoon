@@ -144,7 +144,7 @@ function FurnitureServiceServer:Init()
 
 		local config = FRN_CONFIGS.Items[Id]
 		local sx, sz = FRN_UTILS.GetFootprint(Id, Rotation)
-		local x, z = FRN_UTILS.Place(lot, X, Z, sx, sz, Free == true)
+		local x, z = FRN_UTILS.Place(lot, X, Z, sx, sz, Free == true, Id)
 
 		if not FRN_UTILS.CanPlace(lot, Id, x, z, Rotation) then
 			RPS.Remotes.InterfaceService.Notify:FireClient(Player, 'IT DOESN\'T FIT THERE!', Color3.fromRGB(255, 90, 90), 'Error')

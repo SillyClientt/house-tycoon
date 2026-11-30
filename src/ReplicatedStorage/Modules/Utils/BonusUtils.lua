@@ -6,6 +6,7 @@ local WKS = game:GetService('Workspace')
 
 local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)
 local EVT_CONFIGS = require(RPS.Modules.Configs.EventConfigs)
+local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local PRO_UTILS = require(RPS.Modules.Utils.ProfessionUtils)
 
 export type Bonus = {
@@ -54,6 +55,13 @@ function BonusUtils.Get(Lot: Instance, Aspects: {{Id: string, Score: number}}, S
 				push(string.upper(track.Name)..' LV '..level, 1 + (level - 1) * PRO_CONFIGS.SellBonus)
 			end
 		end
+	end
+
+	-- yards further down the street pay more, because the player paid to open that road
+	local road = PLT_CONFIGS.Roads[Lot:GetAttribute('Segment') or 1]
+
+	if road and road.Bonus and road.Bonus > 0 then
+		push('FURTHER DOWN THE STREET', 1 + road.Bonus)
 	end
 
 	local tier = PRO_CONFIGS.Tiers[Lot:GetAttribute('JobTier') or 1]

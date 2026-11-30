@@ -10,6 +10,8 @@ local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)
 local STL_CONFIGS = require(RPS.Modules.Configs.StyleConfigs)
 local RMS_CONFIGS = require(RPS.Modules.Configs.RoomConfigs)
 local EVT_CONFIGS = require(RPS.Modules.Configs.EventConfigs)
+local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
+local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
 local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
 local RMS_UTILS = require(RPS.Modules.Utils.RoomUtils)
@@ -581,8 +583,42 @@ function JobUtils.EstimateCost(TypeId: string, StyleId: string): number
 		+ (jobType.Doors + rooms) * BLD_CONFIGS.Doors.Door.Cost
 		+ jobType.Windows * BLD_CONFIGS.Windows.Window.Cost
 		+ (if bed then bed.Cost else 300)
-		+ rooms * 110
-		+ jobType.Items * average(FRN_CONFIGS.Items, style.Items, 60))
+		+ rooms * 220
+		+ jobType.Items * average(FRN_CONFIGS.Items, style.Items, 120))
+end
+
+-- what a client job should pay, from a 1-star to a 5-star house (shown on the job board)
+function JobUtils.EstimatePay(Lot: Instance, TypeId: string, StyleId: string, Tier: number?, Vip: boolean?): (number, number)
+	local jobType = JOB_CONFIGS.Types[TypeId]
+
+	if not jobType then
+		return 0, 0
+	end
+
+	local cost = JobUtils.EstimateCost(TypeId, StyleId)
+	local factor = 1
+	local road = PLT_CONFIGS.Roads[Lot:GetAttribute('Segment') or 1]
+	local tier = PRO_CONFIGS.Tiers[Tier or 1]
+
+	if road and road.Bonus then
+		factor *= 1 + road.Bonus
+	end
+
+	if tier then
+		factor *= tier.Bonus
+	end
+
+	if Vip then
+		factor *= EVT_CONFIGS.Timed.Celebrity.Bonus
+	end
+
+	local function pay(Stars: number): number
+		local value = cost * (JOB_CONFIGS.SellMultiplier + Stars * JOB_CONFIGS.StarMultiplier) + jobType.Bonus * (1 + Stars * JOB_CONFIGS.StarBonus)
+
+		return math.floor(value * factor / 10) * 10
+	end
+
+	return pay(1), pay(5)
 end
 
 return JobUtils

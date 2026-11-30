@@ -278,7 +278,12 @@ local function renderOffers(Lot: Instance, Body: ScrollingFrame, Mine: boolean)
 			label.ZIndex = 7
 			make('UICorner', {CornerRadius = UDim.new(0, 10)}, label)
 		end
-		text(new, jobType.Tiles..' TILES  \u{2022}  COSTS ABOUT '..INT_UTILS.FormatNumber(JOB_UTILS.EstimateCost(offer.Type, offer.Style))..' DH', UDim2.fromOffset(Mine and 280 or 440, 30), UDim2.fromOffset(176, 132), PURPLE, BIG, 24, 0).TextXAlignment = Enum.TextXAlignment.Left
+		local low, high = JOB_UTILS.EstimatePay(Lot, offer.Type, offer.Style, offer.Tier, offer.Vip)
+		local money = jobType.Tiles..' TILES  \u{2022}  COSTS ~'..INT_UTILS.FormatNumber(JOB_UTILS.EstimateCost(offer.Type, offer.Style))..'  \u{2022}  PAYS '..INT_UTILS.FormatNumber(low)..' - '..INT_UTILS.FormatNumber(high)..' DH'
+		local moneyLabel = text(new, money, UDim2.new(1, Mine and -350 or -190, 0, 30), UDim2.fromOffset(176, 132), PURPLE, BIG, 24, 0)
+
+		moneyLabel.TextXAlignment = Enum.TextXAlignment.Left
+		moneyLabel.TextScaled = true
 		text(new, needsText(jobType, wishes), UDim2.new(1, Mine and -350 or -190, 0, 40), UDim2.fromOffset(176, 164), Color3.fromRGB(60, 150, 70), BIG, 22, 0).TextXAlignment = Enum.TextXAlignment.Left
 
 		local tagInfo = SLOT_TAGS[index] or SLOT_TAGS[2]

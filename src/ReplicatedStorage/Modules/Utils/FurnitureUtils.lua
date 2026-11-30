@@ -158,18 +158,87 @@ function FurnitureUtils.Fit(Lot: Instance, X: number, Z: number, SizeX: number, 
 	return x, z
 end
 
-function FurnitureUtils.Place(Lot: Instance, X: number, Z: number, SizeX: number, SizeZ: number, Free: boolean): (number, number)
-	if Free then
-		return math.round(X * 20) / 20, math.round(Z * 20) / 20
-	end
-
-	return FurnitureUtils.Fit(Lot, FurnitureUtils.Snap(X, SizeX), FurnitureUtils.Snap(Z, SizeZ), SizeX, SizeZ)
-end
-
 function FurnitureUtils.GetHeight(Id: string): number
 	local asset = FurnitureUtils.GetAsset(Id) :: Model
 
 	return (asset:FindFirstChild('Hitbox') :: BasePart).Size.Y
+end
+
+-- rugs, mats and other things that lie flat on the floor
+local FLAT_HEIGHT = 0.6
+
+function FurnitureUtils.IsFlat(Id: string?): boolean
+	if typeof(Id) ~= 'string' or not FurnitureUtils.GetAsset(Id) then
+		return false
+	end
+
+	local config = FRN_CONFIGS.Items[Id]
+
+	return not (config and config.Hole) and FurnitureUtils.GetHeight(Id) <= FLAT_HEIGHT
+end
+
+-- a rug dropped close to another rug slides over so they touch, and lines up with it
+local RUG_REACH = 1.2
+
+local function snapToRugs(Lot: Instance, X: number, Z: number, SizeX: number, SizeZ: number): (number, number)
+	local x, z = X, Z
+
+	for _, other in BLD_UTILS.GetFolder(Lot, 'Furniture'):GetChildren() do
+		if not FurnitureUtils.IsFlat(other:GetAttribute('Id')) then
+			continue
+		end
+
+		local rect = BLD_UTILS.GetFurnitureRect(other)
+		local sideBySideX = z - SizeZ / 2 < rect.MaxZ + RUG_REACH and z + SizeZ / 2 > rect.MinZ - RUG_REACH
+		local sideBySideZ = x - SizeX / 2 < rect.MaxX + RUG_REACH and x + SizeX / 2 > rect.MinX - RUG_REACH
+
+		if sideBySideX then
+			local gapRight = (x - SizeX / 2) - rect.MaxX
+			local gapLeft = rect.MinX - (x + SizeX / 2)
+
+			if math.abs(gapRight) <= RUG_REACH then
+				x = rect.MaxX + SizeX / 2
+			elseif math.abs(gapLeft) <= RUG_REACH then
+				x = rect.MinX - SizeX / 2
+			end
+
+			-- line the row up too
+			if math.abs((z - SizeZ / 2) - rect.MinZ) <= RUG_REACH then
+				z = rect.MinZ + SizeZ / 2
+			end
+		end
+
+		if sideBySideZ then
+			local gapUp = (z - SizeZ / 2) - rect.MaxZ
+			local gapDown = rect.MinZ - (z + SizeZ / 2)
+
+			if math.abs(gapUp) <= RUG_REACH then
+				z = rect.MaxZ + SizeZ / 2
+			elseif math.abs(gapDown) <= RUG_REACH then
+				z = rect.MinZ - SizeZ / 2
+			end
+
+			if math.abs((x - SizeX / 2) - rect.MinX) <= RUG_REACH then
+				x = rect.MinX + SizeX / 2
+			end
+		end
+	end
+
+	return x, z
+end
+
+function FurnitureUtils.Place(Lot: Instance, X: number, Z: number, SizeX: number, SizeZ: number, Free: boolean, Id: string?): (number, number)
+	if Free then
+		return math.round(X * 20) / 20, math.round(Z * 20) / 20
+	end
+
+	local x, z = FurnitureUtils.Fit(Lot, FurnitureUtils.Snap(X, SizeX), FurnitureUtils.Snap(Z, SizeZ), SizeX, SizeZ)
+
+	if FurnitureUtils.IsFlat(Id) then
+		x, z = snapToRugs(Lot, x, z, SizeX, SizeZ)
+	end
+
+	return x, z
 end
 
 function FurnitureUtils.GetCFrame(Lot: Instance, Id: string, X: number, Z: number, Rotation: number): CFrame
@@ -220,7 +289,14 @@ function FurnitureUtils.CanPlace(Lot: Instance, Id: string, X: number, Z: number
 		end
 	end
 
+	-- a rug can go under furniture and furniture can stand on a rug; two rugs still can't overlap
+	local flat = FurnitureUtils.IsFlat(Id)
+
 	for _, furniture in BLD_UTILS.GetFolder(Lot, 'Furniture'):GetChildren() do
+		if flat ~= FurnitureUtils.IsFlat(furniture:GetAttribute('Id')) then
+			continue
+		end
+
 		if BLD_UTILS.RectsOverlap(rect, BLD_UTILS.GetFurnitureRect(furniture)) then
 			return false
 		end

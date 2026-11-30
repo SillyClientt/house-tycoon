@@ -239,10 +239,11 @@ local function likeSign(Plot: Model): BasePart?
 	post.Material = Enum.Material.Wood
 	post.Parent = Plot
 
+	-- sized in studs (not pixels) and sitting right on top of the post, so it stays on the post up close
 	local billboard = Instance.new('BillboardGui')
 	billboard.Name = 'Likes'
-	billboard.Size = UDim2.fromOffset(120, 54)
-	billboard.StudsOffset = Vector3.new(0, 5, 0)
+	billboard.Size = UDim2.fromScale(3.6, 1.6)
+	billboard.StudsOffset = Vector3.new(0, post.Size.Y / 2 + 0.9, 0)
 	billboard.MaxDistance = 90
 	billboard.Parent = post
 
@@ -254,12 +255,16 @@ local function likeSign(Plot: Model): BasePart?
 	local icon = Instance.new('ImageLabel')
 	icon.BackgroundTransparency = 1
 	icon.Image = ICN_CONFIGS.Star
-	icon.Size = UDim2.fromOffset(44, 44)
-	icon.Position = UDim2.fromOffset(-8, 2)
+	icon.Size = UDim2.fromScale(0.38, 0.86)
+	icon.Position = UDim2.fromScale(0.04, 0.07)
 	icon.ZIndex = 4
 	icon.Parent = card
 
-	label(card, {Name = 'Count', Text = '0', Size = UDim2.new(1, -46, 0.7, 0), Position = UDim2.new(0, 40, 0.1, 0), ZIndex = 4})
+	local ratio = Instance.new('UIAspectRatioConstraint')
+	ratio.AspectRatio = 1
+	ratio.Parent = icon
+
+	label(card, {Name = 'Count', Text = '0', Size = UDim2.fromScale(0.52, 0.7), Position = UDim2.fromScale(0.42, 0.15), ZIndex = 4})
 
 	local prompt = Instance.new('ProximityPrompt')
 	prompt.Name = 'LikePrompt'

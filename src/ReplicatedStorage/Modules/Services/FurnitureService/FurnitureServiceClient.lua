@@ -235,7 +235,7 @@ function FurnitureServiceClient:Update()
 	local pos = GRD_UTILS.ToLocal(lot, point)
 	local sx, sz = FRN_UTILS.GetFootprint(id, rotation)
 	local free = SET_Client:Get('Snap') == false
-	local x, z = FRN_UTILS.Place(lot, pos.X, pos.Z, sx, sz, free)
+	local x, z = FRN_UTILS.Place(lot, pos.X, pos.Z, sx, sz, free, id)
 	local cost = FRN_CONFIGS.Items[id].Cost
 	local fits = FRN_UTILS.CanPlace(lot, id, x, z, rotation)
 	local good = fits and (DAT_Client:get('Dirhams') or 0) >= cost

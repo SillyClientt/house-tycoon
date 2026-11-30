@@ -18,12 +18,13 @@ PlotConfigs.Layout = {
 	SegmentLength = 128
 }
 
+-- Bonus: extra pay for houses on that part of the street (you paid to open it)
 PlotConfigs.Roads = {
-	{Cost = 0},
-	{Cost = 1000},
-	{Cost = 3000},
-	{Cost = 7500},
-	{Cost = 15000}
+	{Cost = 0, Bonus = 0},
+	{Cost = 1000, Bonus = 0.1},
+	{Cost = 3000, Bonus = 0.2},
+	{Cost = 7500, Bonus = 0.35},
+	{Cost = 15000, Bonus = 0.5}
 }
 
 PlotConfigs.Lots = {
