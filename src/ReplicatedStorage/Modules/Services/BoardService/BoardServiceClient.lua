@@ -634,6 +634,21 @@ local function getViewSpot(Board: BasePart): CFrame
 	return CFrame.lookAt(spot.Position, Board.Position) * CFrame.new(-shiftX * perPixel, shiftY * perPixel, 0)
 end
 
+-- your own character stands in front of the board, so it is hidden (only for you) while reading
+local function setSelfHidden(Hidden: boolean)
+	local character = plr.Character
+
+	if not character then
+		return
+	end
+
+	for _, part in character:GetDescendants() do
+		if part:IsA('BasePart') or part:IsA('Decal') then
+			part.LocalTransparencyModifier = if Hidden then 1 else 0
+		end
+	end
+end
+
 function BoardServiceClient:Focus(Lot: Instance)
 	local board = getBoard(Lot)
 	local camera = WKS.CurrentCamera
@@ -646,6 +661,11 @@ function BoardServiceClient:Focus(Lot: Instance)
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	TWS:Create(camera, VIEW, {CFrame = getViewSpot(board), FieldOfView = VIEW_FOV}):Play()
+
+	-- every frame, because Roblox's camera scripts also set this
+	RNS:BindToRenderStep('Board Hide Self', Enum.RenderPriority.Camera.Value + 2, function()
+		setSelfHidden(true)
+	end)
 
 	CAS:BindAction('Board Exit', function(Action: string, State: Enum.UserInputState)
 		if State == Enum.UserInputState.Begin then
@@ -670,6 +690,8 @@ function BoardServiceClient:Unfocus()
 	camera.FieldOfView = 70
 
 	CAS:UnbindAction('Board Exit')
+	RNS:UnbindFromRenderStep('Board Hide Self')
+	setSelfHidden(false)
 	BRD_CSignals.Focused:Fire(nil)
 end
 

@@ -129,6 +129,19 @@ local function overhang(Object: GuiObject): number
 	return most
 end
 
+-- how far (as a share of the height) children stick out above the top, e.g. a header or close button
+local function overhangTop(Object: GuiObject): number
+	local most = 0
+
+	for _, child in Object:GetChildren() do
+		if child:IsA('GuiObject') and child.Visible then
+			most = math.max(most, child.AnchorPoint.Y * child.Size.Y.Scale - child.Position.Y.Scale)
+		end
+	end
+
+	return most
+end
+
 local function keepIn(Box: Box, Object: GuiObject, Edge: number): Box
 	local left = Box.X - overhang(Object) * Box.W
 
@@ -437,11 +450,50 @@ local function lay()
 		end
 	end
 
+	-- the shop and job list sit in the free space: right of the left buttons, under the money row,
+	-- left of the side buttons, so they never cover the money or the menu
+	local areaLeft = gap
+	local areaRight = screen.X - gap
+
+	for _, box in leftBoxes do
+		if box.Y < screen.Y * 0.6 then
+			areaLeft = math.max(areaLeft, box.X + box.W + gap)
+		end
+	end
+
+	for _, box in rightBoxes do
+		areaRight = math.min(areaRight, box.X - gap)
+	end
+
+	local areaTop = gap
+
+	for _, box in leftBoxes do
+		if box.X + box.W > areaLeft - gap and box.Y < screen.Y * 0.4 then
+			areaTop = math.max(areaTop, box.Y + box.H + gap * 0.5)
+		end
+	end
+
 	for _, name in CENTRED do
 		local object = hud:FindFirstChild(name)
 
 		if object and object:IsA('GuiObject') then
-			apply(object, intoScreen(object, windowUnit, screen))
+			local spot = remember(object)
+			local full = spot.Size * windowUnit
+			local above = overhangTop(object)
+			local width = areaRight - areaLeft
+			local height = (screen.Y - gap - areaTop) / (1 + above)
+
+			-- not enough room beside the buttons (very small screen): fall back to the middle of the screen
+			if width < full.X * 0.6 or height < full.Y * 0.6 then
+				apply(object, intoScreen(object, windowUnit, screen))
+			else
+				local fit = math.min(1, width / math.max(full.X, 1), height / math.max(full.Y, 1))
+				local w, h = full.X * fit, full.Y * fit
+
+				local spare = (screen.Y - gap - areaTop) - h * (1 + above)
+
+				apply(object, {X = areaLeft + (width - w) / 2, Y = areaTop + above * h + spare / 2, W = w, H = h})
+			end
 		end
 	end
 

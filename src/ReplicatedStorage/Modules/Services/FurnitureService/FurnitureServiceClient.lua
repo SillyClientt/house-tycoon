@@ -31,8 +31,8 @@ local rotation = 0
 local preview: Model? = nil
 local highlight: Highlight? = nil
 local priceLabel: TextLabel? = nil
-local target: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
-local tapped: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
+local target: {Lot: Model, X: number, Z: number, Free: boolean, Fits: boolean}? = nil
+local tapped: {Lot: Model, X: number, Z: number, Free: boolean, Fits: boolean}? = nil
 local touchHook: RBXScriptConnection? = nil
 
 -- how far (in studs) a second tap may land from the first and still count as "tap it again"
@@ -169,7 +169,8 @@ function FurnitureServiceClient:StartPlacing(Id: string)
 		local spot = target
 
 		-- a finger is never exact, so a second tap on or near the preview places it where it already is
-		if spot and tapped and tapped.Lot == spot.Lot and nearTap(spot, tapped) then
+		-- (only when it fits there; otherwise the tap just moves the preview)
+		if spot and tapped and tapped.Fits and tapped.Lot == spot.Lot and nearTap(spot, tapped) then
 			target = tapped
 			tapped = nil
 			FurnitureServiceClient:Place()
@@ -246,7 +247,7 @@ function FurnitureServiceClient:Update()
 	end
 
 	model:PivotTo(placement)
-	target = {Lot = lot, X = if free then x else FRN_UTILS.Snap(pos.X, sx), Z = if free then z else FRN_UTILS.Snap(pos.Z, sz), Free = free}
+	target = {Lot = lot, X = if free then x else FRN_UTILS.Snap(pos.X, sx), Z = if free then z else FRN_UTILS.Snap(pos.Z, sz), Free = free, Fits = fits}
 
 	if highlight then
 		highlight.FillColor = good and Color3.fromRGB(90, 255, 120) or Color3.fromRGB(255, 70, 70)

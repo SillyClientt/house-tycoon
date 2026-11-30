@@ -261,6 +261,11 @@ local function blockTouches()
 	end
 end
 
+-- on touch there is no hover: hints only show while a finger is down, not stuck where the last tap was
+local function touchIdle(): boolean
+	return INP_UTILS.IsTouch() and buildTouch == nil
+end
+
 local function getDirhams(): number
 	return DAT_Client:get('Dirhams') or 0
 end
@@ -837,6 +842,12 @@ function BuildServiceClient:UpdateWall()
 	local postHeight = BLD_UTILS.GetCeiling(hoverLot) * BuildServiceClient.Rise
 	local post = GRD_UTILS.ToWorld(hoverLot, Vector3.new(startX * CELL - CELL * PLT_CONFIGS.MaxCells / 2, postHeight / 2, startZ * CELL - CELL * PLT_CONFIGS.MaxCells / 2))
 
+	if touchIdle() then
+		showGhosts({}, Color3.new())
+		showPrice(nil, '', true)
+		return
+	end
+
 	showGhosts({{CFrame = post, Size = Vector3.new(1, postHeight, 1)}}, configColor(config))
 	showPrice(post.Position + Vector3.new(0, postHeight / 2, 0), 'DRAG TO BUILD!', true)
 end
@@ -918,6 +929,12 @@ function BuildServiceClient:UpdateCells(Category: string)
 			table.insert(pendingKeys, key)
 			table.insert(pieces, cellPiece(hoverLot, Category, key))
 		end
+	end
+
+	if touchIdle() then
+		showGhosts({}, Color3.new())
+		showPrice(nil, '', true)
+		return
 	end
 
 	local cost = #pendingKeys * config.Cost
