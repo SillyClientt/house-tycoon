@@ -4,7 +4,7 @@
 All Luau code, all configs, all 25 RemoteEvents, the DataService and Signal packages, and every Studio script that generated the world, furniture and UI.
 
 ## What it does not contain
-The Roblox place file. The world, furniture models and StarterGui exist in Studio and are produced by the `setup/` scripts, which were written to run one after another on top of the team's original base place (assets under ReplicatedStorage such as `Assets/Walls`, `SDS` sounds and the base map). That base place was never exported.
+The Roblox place file. The world, furniture models and StarterGui exist in Studio and are produced by the `setup/` scripts, which were written to run one after another on top of the team's original base place (assets under ReplicatedStorage such as `Assets/Walls`, `SDS` sounds and the base map). That base place was never exported, and the current place could not be exported from these chats (no access to a folder on L's PC). To add it: in Studio use File > Save to File As, save `DesignAHouse.rbxlx`, and commit it under `place/`.
 
 ## Verified and not verified
 - Verified: every `require` path in `src/` resolves to a file; all `Remotes.X.Y` used in code have a RemoteEvent file; the live game ran in Studio with no client or server errors after the latest changes.

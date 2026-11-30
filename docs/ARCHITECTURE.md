@@ -18,7 +18,7 @@ Server code never edits money directly. It fires:
 `EconomyServiceServer` updates `Dirhams` in the profile and fires `Remotes.EconomyService.Rewarded / Deducted` to the client with (Currency, Amount, New, Tag). `Interface/Money.lua` animates the counter. `HouseServiceServer` keeps leaderstats synced.
 
 ## Data
-`Packages/DataService` wraps ProfileStore and a Networker. `PlayerServiceServer` calls `DAT_Server:init` once with `PlayerServiceServer/DefaultData.lua` as the template and the profile store name `Housing v2`, then `waitForData` for every player. Workspace attributes in Studio: `ResetData = true` wipes data on join, `Testing = true` uses a mock store.
+`Packages/DataService` wraps ProfileStore and a Networker. `PlayerServiceServer` calls `DAT_Server:init` once with `PlayerServiceServer/DefaultData.lua` as the template and the profile store name `Public v0`, then `waitForData` for every player. Workspace attributes in Studio: `ResetData = true` wipes data on join, `Testing = true` uses a mock store.
 
 Data keys: Dirhams (500), Furniture, LastLogin, TotalTimePlayed, Houses, Career, Prizes, Street, Passes, Receipts, Store, Daily, Gifts, Quests, Liked, Likes, Earned, Settings.
 
