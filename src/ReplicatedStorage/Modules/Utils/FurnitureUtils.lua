@@ -178,10 +178,12 @@ function FurnitureUtils.IsFlat(Id: string?): boolean
 end
 
 -- a rug dropped close to another rug slides over so they touch, and lines up with it
-local RUG_REACH = 1.2
+local RUG_REACH = 0.4
 
 local function snapToRugs(Lot: Instance, X: number, Z: number, SizeX: number, SizeZ: number): (number, number)
 	local x, z = X, Z
+	-- how close counts as "next to it": 40% of the rug's short side (at least 1.2 studs)
+	local reach = math.max(1.2, math.min(SizeX, SizeZ) * RUG_REACH)
 
 	for _, other in BLD_UTILS.GetFolder(Lot, 'Furniture'):GetChildren() do
 		if not FurnitureUtils.IsFlat(other:GetAttribute('Id')) then
@@ -189,21 +191,21 @@ local function snapToRugs(Lot: Instance, X: number, Z: number, SizeX: number, Si
 		end
 
 		local rect = BLD_UTILS.GetFurnitureRect(other)
-		local sideBySideX = z - SizeZ / 2 < rect.MaxZ + RUG_REACH and z + SizeZ / 2 > rect.MinZ - RUG_REACH
-		local sideBySideZ = x - SizeX / 2 < rect.MaxX + RUG_REACH and x + SizeX / 2 > rect.MinX - RUG_REACH
+		local sideBySideX = z - SizeZ / 2 < rect.MaxZ + reach and z + SizeZ / 2 > rect.MinZ - reach
+		local sideBySideZ = x - SizeX / 2 < rect.MaxX + reach and x + SizeX / 2 > rect.MinX - reach
 
 		if sideBySideX then
 			local gapRight = (x - SizeX / 2) - rect.MaxX
 			local gapLeft = rect.MinX - (x + SizeX / 2)
 
-			if math.abs(gapRight) <= RUG_REACH then
+			if math.abs(gapRight) <= reach then
 				x = rect.MaxX + SizeX / 2
-			elseif math.abs(gapLeft) <= RUG_REACH then
+			elseif math.abs(gapLeft) <= reach then
 				x = rect.MinX - SizeX / 2
 			end
 
 			-- line the row up too
-			if math.abs((z - SizeZ / 2) - rect.MinZ) <= RUG_REACH then
+			if math.abs((z - SizeZ / 2) - rect.MinZ) <= reach then
 				z = rect.MinZ + SizeZ / 2
 			end
 		end
@@ -212,13 +214,13 @@ local function snapToRugs(Lot: Instance, X: number, Z: number, SizeX: number, Si
 			local gapUp = (z - SizeZ / 2) - rect.MaxZ
 			local gapDown = rect.MinZ - (z + SizeZ / 2)
 
-			if math.abs(gapUp) <= RUG_REACH then
+			if math.abs(gapUp) <= reach then
 				z = rect.MaxZ + SizeZ / 2
-			elseif math.abs(gapDown) <= RUG_REACH then
+			elseif math.abs(gapDown) <= reach then
 				z = rect.MinZ - SizeZ / 2
 			end
 
-			if math.abs((x - SizeX / 2) - rect.MinX) <= RUG_REACH then
+			if math.abs((x - SizeX / 2) - rect.MinX) <= reach then
 				x = rect.MinX + SizeX / 2
 			end
 		end

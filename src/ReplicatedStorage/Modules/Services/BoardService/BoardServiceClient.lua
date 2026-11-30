@@ -284,6 +284,7 @@ local function renderOffers(Lot: Instance, Body: ScrollingFrame, Mine: boolean)
 
 		moneyLabel.TextXAlignment = Enum.TextXAlignment.Left
 		moneyLabel.TextScaled = true
+		moneyLabel.TextWrapped = false
 		text(new, needsText(jobType, wishes), UDim2.new(1, Mine and -350 or -190, 0, 40), UDim2.fromOffset(176, 164), Color3.fromRGB(60, 150, 70), BIG, 22, 0).TextXAlignment = Enum.TextXAlignment.Left
 
 		local tagInfo = SLOT_TAGS[index] or SLOT_TAGS[2]
