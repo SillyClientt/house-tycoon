@@ -93,6 +93,28 @@ local function standard(Object: GuiObject, Unit: number, Screen: Vector2, Fit: n
 	return {X = x - spot.Anchor.X * size.X, Y = y - spot.Anchor.Y * size.Y, W = size.X, H = size.Y}
 end
 
+local function overhang(Object: GuiObject): number
+	local most = 0
+
+	for _, child in Object:GetChildren() do
+		if child:IsA('GuiObject') and child.Visible then
+			most = math.max(most, child.AnchorPoint.X * child.Size.X.Scale - child.Position.X.Scale)
+		end
+	end
+
+	return most
+end
+
+local function keepIn(Box: Box, Object: GuiObject, Edge: number): Box
+	local left = Box.X - overhang(Object) * Box.W
+
+	if left < Edge then
+		Box.X += Edge - left
+	end
+
+	return Box
+end
+
 local function apply(Object: GuiObject, Box: Box, SizeOnly: boolean?)
 	local anchor = Object.AnchorPoint
 	local size = UDim2.fromOffset(math.floor(Box.W + 0.5), math.floor(Box.H + 0.5))
@@ -203,7 +225,7 @@ local function lay()
 	local menuBottom = 0
 
 	if profile then
-		local box = standard(profile, unit, screen)
+		local box = keepIn(standard(profile, unit, screen), profile, gap * 0.4)
 		apply(profile, box)
 		columnRight = math.max(columnRight, box.X + box.W)
 	end
@@ -224,6 +246,8 @@ local function lay()
 			chipsBox.Y = moneyBox.Y + moneyBox.H * (1 + MONEY_LIP) + gap * 0.6
 		end
 
+		keepIn(moneyBox, money, gap * 0.4)
+		keepIn(chipsBox, chips, gap * 0.4)
 		apply(money, moneyBox)
 		apply(chips, chipsBox)
 		columnRight = math.max(columnRight, moneyBox.X + moneyBox.W, chipsBox.X + chipsBox.W)
