@@ -238,6 +238,44 @@ local function raycast(Filter: {Instance}): RaycastResult?
 	return WKS:Raycast(ray.Origin, ray.Direction * 1000, params)
 end
 
+local function sightRaycast(): RaycastResult?
+	local ray = INP_UTILS.GetRay()
+	local params = RaycastParams.new()
+	local skip: {Instance} = {}
+
+	params.FilterType = Enum.RaycastFilterType.Exclude
+
+	if plr.Character then
+		table.insert(skip, plr.Character)
+	end
+
+	local temp = WKS:FindFirstChild('Temp')
+
+	if temp then
+		table.insert(skip, temp)
+	end
+
+	for _ = 1, 12 do
+		params.FilterDescendantsInstances = skip
+
+		local result = WKS:Raycast(ray.Origin, ray.Direction * 1000, params)
+
+		if not result then
+			return nil
+		end
+
+		local part = result.Instance
+
+		if part.Transparency < 0.95 and part.LocalTransparencyModifier < 0.9 then
+			return result
+		end
+
+		table.insert(skip, part)
+	end
+
+	return nil
+end
+
 local function getBuildsFilter(): {Instance}
 	local filter = {}
 
@@ -307,7 +345,8 @@ local function getTrimRoof(Lot: Model, Trim: Instance, Position: Vector3): Insta
 end
 
 local function getHoveredItem(): (Instance?, string?, Model?, BasePart?)
-	local result = raycast(getBuildsFilter())
+	local sight = mode == 'Bulldoze'
+	local result = if sight then sightRaycast() else raycast(getBuildsFilter())
 	local current: Instance? = result and result.Instance
 
 	while current and current.Parent do
@@ -315,6 +354,10 @@ local function getHoveredItem(): (Instance?, string?, Model?, BasePart?)
 
 		if folder.Parent and folder.Parent.Name == 'Builds' then
 			local lot = PLT_Client:GetLotOf(folder)
+
+			if sight and not lot then
+				return nil, nil, nil, nil
+			end
 
 			if folder.Name == 'Trims' and lot and result then
 				local roof = getTrimRoof(lot, current, result.Position)

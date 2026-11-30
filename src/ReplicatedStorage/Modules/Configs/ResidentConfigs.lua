@@ -8,10 +8,6 @@ ResidentConfigs.Roles = {
 	{'MOM', 'DAD', 'KID', 'GRANDMA'}
 }
 
-ResidentConfigs.Small = {
-	KID = true
-}
-
 ResidentConfigs.Animations = {
 	Walk = 'rbxassetid://507777826',
 	Idle = 'rbxassetid://507766388',

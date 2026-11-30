@@ -39,7 +39,16 @@ Eight tracks, one per house family (Hut Maker, Cottage Crafter, Family Builder, 
 - Stairs stretch to the ceiling height of the floor they stand on. Placing stairs clears the floor and roof above them and refunds that money.
 
 ## Residents (`ResidentConfigs`)
-When a house is sold or rented, residents (Roommate, Mom, Dad, Kid, Grandma by family size) walk the house and use furniture with an activity label and pose (sleep, sit, watch TV, cook). Kids are smaller.
+When a house is sold or rented, residents (Roommate, Mom, Dad, Kid, Grandma by family size) walk the house and use furniture with an activity label and pose (sleep, sit, watch TV, cook). Every resident is full size, kids included.
+
+## Characters
+Every player is full size: on spawn the server sets height, width, depth and head scale to 1 and body type and proportion to 0, and if the avatar is still shorter than 4.6 studs (mini or short-leg bundles) it swaps the torso, arms and legs for the standard ones. Head, face, clothes and accessories stay.
+
+## Smash
+SMASH removes whatever the cursor is on, as long as the player can see it: it follows the line of sight through glass and hidden parts, on any floor of their own houses. In OUTSIDE view smash shows every floor, so pieces on higher floors (floating floors or roofs) can be seen and removed from floor 1.
+
+## Stairs
+Only the steps, wedges and ladder rungs of stairs and ladders collide. Rails, stringers and posts are see-through to collisions, so the camera no longer jumps in front of the player when stairs pass between them.
 
 ## Daily (`DailyConfigs`)
 7 day streak, 500 up to 8000 plus a trophy on day 7. Three daily quests from eight types, a bonus of 3000 for finishing all three.
