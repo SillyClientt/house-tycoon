@@ -64,6 +64,14 @@ local function needsClient(): boolean
 	return #lots > 0
 end
 
+-- new players get hints until they have finished a few houses
+local function stillLearning(): boolean
+	local stats = plr:FindFirstChild('leaderstats')
+	local houses = stats and stats:FindFirstChild('Houses') :: IntValue?
+
+	return houses == nil or houses.Value < TUT_CONFIGS.GuideHouses
+end
+
 local function refresh()
 	local text: string? = nil
 
@@ -71,6 +79,8 @@ local function refresh()
 		text = 'HOP ON A CONVEYOR AND CLAIM A STREET!'
 	elseif placing then
 		text = if INP_UTILS.IsTouch() then 'TAP TWICE TO PLACE IT!' else 'CLICK TO PLACE!   [R] SPIN   [Q] STOP'
+	elseif not stillLearning() then
+		text = nil
 	elseif hasFinished() then
 		text = 'A HOUSE IS DONE! GO TO ITS BOARD TO SELL OR RENT IT!'
 	elseif not building and countBuilds() == 0 and needsClient() then

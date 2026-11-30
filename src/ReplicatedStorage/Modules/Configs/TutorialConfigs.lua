@@ -7,6 +7,8 @@ TutorialConfigs.Reward = 1000
 TutorialConfigs.Search = 'COZY BED'
 TutorialConfigs.Windows = {'Daily', 'Store', 'Career', 'Streets', 'Settings'}
 TutorialConfigs.NearBoard = 14
+-- after this many finished houses the player gets no more "go here, do this" hints or arrows
+TutorialConfigs.GuideHouses = 2
 
 TutorialConfigs.Steps = {
 	{Id = 'Claim', Icon = 'House'},

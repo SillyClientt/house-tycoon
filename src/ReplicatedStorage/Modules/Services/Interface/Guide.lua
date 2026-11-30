@@ -10,6 +10,7 @@ local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)
 local BRD_Client = require(RPS.Modules.Services.BoardService.BoardServiceClient)
 local JOB_UTILS = require(RPS.Modules.Utils.JobUtils)
+local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 
 local plr = PLS.LocalPlayer :: Player
 
@@ -82,6 +83,14 @@ local function hasJob(): boolean
 	return false
 end
 
+-- the arrows stop once the player has finished a few houses
+local function stillLearning(): boolean
+	local stats = plr:FindFirstChild('leaderstats')
+	local houses = stats and stats:FindFirstChild('Houses') :: IntValue?
+
+	return houses == nil or houses.Value < TUT_CONFIGS.GuideHouses
+end
+
 local function getTarget(): BasePart?
 	local plot = PLT_Client:GetPlot()
 	local root = plr.Character and plr.Character:FindFirstChild('HumanoidRootPart') :: BasePart?
@@ -123,7 +132,7 @@ end
 local function refreshTarget()
 	local root = plr.Character and plr.Character:FindFirstChild('HumanoidRootPart') :: BasePart?
 	local busy = BLD_Client:GetMode() ~= 'None' or BRD_Client:GetFocused() ~= nil
-	local found = getTarget()
+	local found = if stillLearning() then getTarget() else nil
 
 	target = if found and root and not busy and (found.Position - root.Position).Magnitude > HIDE_DISTANCE then found else nil
 end

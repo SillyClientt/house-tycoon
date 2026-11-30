@@ -168,6 +168,16 @@ function CameraServiceClient:Init()
 
 	CAM_CSignals.Turned:Connect(function()
 		facing = CFrame.Angles(0, math.rad(90), 0):VectorToWorldSpace(facing)
+
+		-- normal view: swing the player's own camera a quarter turn around the character
+		if not enabled then
+			local camera = WKS.CurrentCamera
+			local root = getRoot()
+			local centre = if root then root.Position else camera.Focus.Position
+			local pivot = CFrame.new(centre)
+
+			camera.CFrame = pivot * CFrame.Angles(0, math.rad(90), 0) * pivot:Inverse() * camera.CFrame
+		end
 	end)
 
 	plr.CharacterRemoving:Connect(function()

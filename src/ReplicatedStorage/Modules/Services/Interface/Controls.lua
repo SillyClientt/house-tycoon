@@ -26,7 +26,6 @@ local staffBtn = hud:WaitForChild('StaffMoney') :: GuiObject
 
 local building = false
 local placing = false
-local topView = false
 
 local function refresh()
 	local busy = building or placing
@@ -35,7 +34,7 @@ local function refresh()
 	stopBtn.Visible = busy
 	spinBtn.Visible = placing
 	viewBtn.Visible = busy
-	turnBtn.Visible = busy and topView
+	turnBtn.Visible = busy
 	giftBtn.Visible = not busy
 	staffBtn.Visible = not busy and plr:GetAttribute('Staff') == true
 end
@@ -74,7 +73,7 @@ function Controls:Init()
 
 		if Input.KeyCode == Enum.KeyCode.ButtonX then
 			CAM_CSignals.ViewToggled:Fire()
-		elseif Input.KeyCode == Enum.KeyCode.DPadLeft and topView then
+		elseif Input.KeyCode == Enum.KeyCode.DPadLeft then
 			CAM_CSignals.Turned:Fire()
 		end
 	end)
@@ -82,7 +81,6 @@ function Controls:Init()
 	CAM_CSignals.ViewChanged:Connect(function(On)
 		local label = viewBtn:FindFirstChild('Label') :: TextLabel
 
-		topView = On
 		label.Text = if On then 'NORMAL' else 'TOP VIEW'
 		refresh()
 	end)

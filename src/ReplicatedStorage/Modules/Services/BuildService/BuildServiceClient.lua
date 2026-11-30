@@ -226,8 +226,15 @@ local function clearPreview()
 	pendingRoom = nil
 end
 
+-- touch building waits a moment before it starts, so a pinch or a second finger never builds
+local TOUCH_WAIT = 0.12
+
 local touchHooks: {RBXScriptConnection} = {}
 local buildTouch: InputObject? = nil
+local waitingTouch: InputObject? = nil
+local waitingStart: Vector3? = nil
+local fingers: {[InputObject]: boolean} = {}
+local touchBlocked = false
 
 local function dropTouches()
 	for _, hook in touchHooks do
@@ -235,7 +242,23 @@ local function dropTouches()
 	end
 
 	table.clear(touchHooks)
+	table.clear(fingers)
 	buildTouch = nil
+	waitingTouch = nil
+	waitingStart = nil
+	touchBlocked = false
+end
+
+-- stop the current touch build and ignore new ones until every finger is lifted
+local function blockTouches()
+	touchBlocked = true
+	waitingTouch = nil
+	waitingStart = nil
+
+	if buildTouch then
+		buildTouch = nil
+		clearPreview()
+	end
 end
 
 local function getDirhams(): number
@@ -590,27 +613,77 @@ function BuildServiceClient:SetMode(NewMode: string)
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2, Enum.KeyCode.Q, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL2)
 
+	local function startTouch(Input: InputObject, Start: Vector3)
+		waitingTouch = nil
+		waitingStart = nil
+		buildTouch = Input
+
+		-- press where the finger first landed, then follow the finger
+		INP_UTILS.SetTouchAt(Start)
+		BuildServiceClient:Press()
+		INP_UTILS.SetTouch(Input)
+	end
+
 	table.insert(touchHooks, UIS.TouchStarted:Connect(function(Input: InputObject, Processed: boolean)
 		if Processed or INP_UTILS.IsControlTouch(Input) then
 			return
 		end
 
-		INP_UTILS.SetTouch(Input)
+		fingers[Input] = true
 
-		if buildTouch then
-			buildTouch = nil
-			clearPreview()
+		local count = 0
+
+		for _ in fingers do
+			count += 1
+		end
+
+		if count > 1 then
+			blockTouches()
 			return
 		end
 
-		buildTouch = Input
-		BuildServiceClient:Press()
+		if touchBlocked then
+			return
+		end
+
+		local start = Input.Position
+
+		waitingTouch = Input
+		waitingStart = start
+
+		task.delay(TOUCH_WAIT, function()
+			if waitingTouch == Input and fingers[Input] and not touchBlocked then
+				startTouch(Input, start)
+			end
+		end)
 	end))
 
 	table.insert(touchHooks, UIS.TouchEnded:Connect(function(Input: InputObject)
+		if not fingers[Input] then
+			return
+		end
+
+		fingers[Input] = nil
+
+		-- a quick tap lifts before the wait is over: press and let go at once
+		if waitingTouch == Input and waitingStart and not touchBlocked then
+			startTouch(Input, waitingStart)
+		end
+
 		if Input == buildTouch then
 			buildTouch = nil
 			BuildServiceClient:Release()
+		end
+
+		if next(fingers) == nil then
+			touchBlocked = false
+		end
+	end))
+
+	-- the screen changing size (rotating, split view) moves everything under the finger
+	table.insert(touchHooks, WKS.CurrentCamera:GetPropertyChangedSignal('ViewportSize'):Connect(function()
+		if next(fingers) ~= nil then
+			blockTouches()
 		end
 	end))
 

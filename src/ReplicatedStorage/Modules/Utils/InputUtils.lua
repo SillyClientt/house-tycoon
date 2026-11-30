@@ -26,7 +26,7 @@ local KEYBOARD = {
 }
 
 local STICKS = {'DynamicThumbstickFrame', 'ThumbstickFrame'}
-local SMALL_STICK = {Width = 0.28, Height = 0.45, Least = 150}
+local SMALL_STICK = {Width = 0.24, Height = 0.3, Least = 150}
 
 local changed = Instance.new('BindableEvent')
 
@@ -148,6 +148,12 @@ function InputUtils.SetTouch(Input: InputObject)
 		lastTouch = Input.Position
 		setDevice('Touch')
 	end
+end
+
+-- point the touch ray at a screen spot (used to start a drag where the finger first landed)
+function InputUtils.SetTouchAt(Position: Vector3)
+	track()
+	lastTouch = Position
 end
 
 function InputUtils.IsTouch(): boolean
