@@ -24,7 +24,7 @@ local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 local INP_UTILS = require(RPS.Modules.Utils.InputUtils)
 
 local CELL = PLT_CONFIGS.CellSize
-local WALL_REACH = 0.6
+local WALL_REACH = 1
 
 local plr = PLS.LocalPlayer
 local remotes = RPS.Remotes.BuildService

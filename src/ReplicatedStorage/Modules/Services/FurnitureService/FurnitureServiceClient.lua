@@ -35,6 +35,15 @@ local target: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
 local tapped: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
 local touchHook: RBXScriptConnection? = nil
 
+-- how far (in studs) a second tap may land from the first and still count as "tap it again"
+local TAP_SLACK = 2
+
+local function nearTap(Spot: {X: number, Z: number}, Last: {X: number, Z: number}): boolean
+	local sx, sz = FRN_UTILS.GetFootprint(placing :: string, rotation)
+
+	return math.abs(Spot.X - Last.X) <= sx / 2 + TAP_SLACK and math.abs(Spot.Z - Last.Z) <= sz / 2 + TAP_SLACK
+end
+
 local function makePreview(Id: string): Model
 	local model = (FRN_UTILS.GetAsset(Id) :: Model):Clone()
 
@@ -159,7 +168,9 @@ function FurnitureServiceClient:StartPlacing(Id: string)
 
 		local spot = target
 
-		if spot and tapped and tapped.Lot == spot.Lot and tapped.X == spot.X and tapped.Z == spot.Z then
+		-- a finger is never exact, so a second tap on or near the preview places it where it already is
+		if spot and tapped and tapped.Lot == spot.Lot and nearTap(spot, tapped) then
+			target = tapped
 			tapped = nil
 			FurnitureServiceClient:Place()
 		else
