@@ -58,6 +58,8 @@ Each entry: what L saw, the real cause, the fix, and the lesson. Newest first in
 - DataService uses ProfileStore index `Public v0`. Changing it wipes everyone.
 
 ## Analytics, economy and Studio quirks
+- **"The Robux shop keeps opening."** It was the starter pack offer: it opened 90 s into every visit until the pack was bought. Fix: it shows at most once a day (`StoreConfigs.StarterOfferGap`, saved as `Store.StarterOfferAt`, remote `StoreService.StarterShown`) and only when the player is free.
+- **Economy too generous (client, 30 Nov 2026).** Before: sell 1.5x spent +0.2x per star, rent 6% of value every 30 s (a rented house earned its sale price back in ~8 min, forever), furniture avg 156 DH, walls ~12 DH. L picked the medium option. Now: sell 1.25x +0.1x per star (max 1.75x) + bonus, rent 2% per 30 s (~25 min), every furniture price x2, every wall/floor/roof/door/window price x1.5 (rounded up). Starting money 500 -> 800 so a new player can still finish the tutorial house (~590 DH with the bed). Lot and story upgrade prices and Robux packs are unchanged. All of it is in `JobConfigs`, `FurnitureConfigs`, `BuildConfigs`, `DefaultData`.
 - The repo's `EffectsUtils` was a simplified copy; the place runs the team's fuller version (pooled sound attachments in `Workspace.Temp`, droplet effects). Found by comparing the saved place with the repo; the repo now uses the place's version. Lesson: compare the place file with `src/` when a new one arrives.
 - A Luau `if ... then pcall() else false, nil` multi-value if-expression does not work; rewritten with an explicit `continue`.
 - `Interface/init.lua` and the FillRoom / FillRoof remotes were missing from the repo; added.
