@@ -35,6 +35,70 @@ local function padding(Pad: UIPadding?, Length: number, Horizontal: boolean): nu
 	return (first.Scale + second.Scale) * Length + first.Offset + second.Offset
 end
 
+local function pinned(Holder: Instance, Key: string, Value: UDim, Length: number): UDim?
+	if Value.Scale ~= 0 then
+		Holder:SetAttribute(Key..'Scale', Value.Scale)
+		Holder:SetAttribute(Key..'Offset', Value.Offset)
+	end
+
+	local scale = Holder:GetAttribute(Key..'Scale')
+
+	if typeof(scale) ~= 'number' then
+		return nil
+	end
+
+	local offset = Holder:GetAttribute(Key..'Offset')
+
+	return UDim.new(0, math.floor(scale * Length + (if typeof(offset) == 'number' then offset else 0) + 0.5))
+end
+
+local function pinSize(Object: GuiObject, Horizontal: boolean, Length: number)
+	local size = Object.Size
+	local value = pinned(Object, 'Axis', if Horizontal then size.X else size.Y, Length)
+
+	if not value then
+		return
+	end
+
+	local new = if Horizontal then UDim2.new(value, size.Y) else UDim2.new(size.X, value)
+
+	if new ~= size then
+		Object.Size = new
+	end
+end
+
+local function pinLayout(Layout: UIGridStyleLayout, Horizontal: boolean, Length: number)
+	if Layout:IsA('UIGridLayout') then
+		local cell = Layout.CellSize
+		local gap = Layout.CellPadding
+		local cellAxis = pinned(Layout, 'Cell', if Horizontal then cell.X else cell.Y, Length)
+		local gapAxis = pinned(Layout, 'Gap', if Horizontal then gap.X else gap.Y, Length)
+
+		if cellAxis then
+			local new = if Horizontal then UDim2.new(cellAxis, cell.Y) else UDim2.new(cell.X, cellAxis)
+
+			if new ~= cell then
+				Layout.CellSize = new
+			end
+		end
+
+		if gapAxis then
+			local new = if Horizontal then UDim2.new(gapAxis, gap.Y) else UDim2.new(gap.X, gapAxis)
+
+			if new ~= gap then
+				Layout.CellPadding = new
+			end
+		end
+	elseif Layout:IsA('UIListLayout') then
+		local along = (Layout.FillDirection == Enum.FillDirection.Horizontal) == Horizontal
+		local gap = if along then pinned(Layout, 'Gap', Layout.Padding, Length) else nil
+
+		if gap and gap ~= Layout.Padding then
+			Layout.Padding = gap
+		end
+	end
+end
+
 local function fit(Scroll: ScrollingFrame)
 	local auto = Scroll.AutomaticCanvasSize
 
@@ -55,7 +119,29 @@ local function fit(Scroll: ScrollingFrame)
 	local wide = auto == Enum.AutomaticSize.X or auto == Enum.AutomaticSize.XY
 	local tall = auto == Enum.AutomaticSize.Y or auto == Enum.AutomaticSize.XY
 
+	local function pin()
+		local window = Scroll.AbsoluteWindowSize / getScale(Scroll)
+
+		for _, horizontal in {true, false} do
+			if (horizontal and wide) or (not horizontal and tall) then
+				local length = if horizontal then window.X else window.Y
+
+				pinLayout(layout, horizontal, length)
+
+				if layout:IsA('UIListLayout') then
+					for _, child in Scroll:GetChildren() do
+						if child:IsA('GuiObject') then
+							pinSize(child, horizontal, length)
+						end
+					end
+				end
+			end
+		end
+	end
+
 	local function update()
+		pin()
+
 		local scale = getScale(Scroll)
 		local content = layout.AbsoluteContentSize / scale
 		local size = Scroll.AbsoluteSize / scale
@@ -67,6 +153,9 @@ local function fit(Scroll: ScrollingFrame)
 
 	layout:GetPropertyChangedSignal('AbsoluteContentSize'):Connect(update)
 	Scroll:GetPropertyChangedSignal('AbsoluteSize'):Connect(update)
+	Scroll.ChildAdded:Connect(function()
+		task.defer(update)
+	end)
 	Scroll.Destroying:Connect(function()
 		fitted[Scroll] = nil
 	end)

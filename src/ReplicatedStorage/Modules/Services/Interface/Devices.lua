@@ -129,7 +129,14 @@ local function placeMoney()
 		money.AnchorPoint = Vector2.zero
 		money.Position = MONEY_TOUCH
 		chips.AnchorPoint = Vector2.zero
-		chips.Position = CHIPS_TOUCH
+
+		local top = money.AbsolutePosition.Y - hud.AbsolutePosition.Y + money.AbsoluteSize.Y + 4
+
+		if top + chips.AbsoluteSize.Y <= hud.AbsoluteSize.Y * 0.74 then
+			chips.Position = UDim2.new(MONEY_TOUCH.X.Scale, 0, 0, top)
+		else
+			chips.Position = CHIPS_TOUCH
+		end
 	else
 		money.AnchorPoint = MONEY_SPOT.Anchor
 		money.Position = MONEY_SPOT.Position

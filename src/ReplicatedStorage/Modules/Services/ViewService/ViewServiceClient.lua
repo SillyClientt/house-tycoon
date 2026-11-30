@@ -32,6 +32,7 @@ local plr = PLS.LocalPlayer
 local inside = false
 local lightMap = false
 local building = false
+local smashing = false
 local placing = false
 local roofsHidden = false
 local queued = false
@@ -86,7 +87,7 @@ local function getFade(Part: BasePart): number
 	local current = PLT_Client:GetStory()
 	local folder = Part.Parent and Part.Parent.Name
 
-	if story > current and (building or placing or inside) then
+	if story > current and (building or placing or inside) and not (smashing and not inside) then
 		return 1
 	end
 
@@ -395,6 +396,7 @@ function ViewServiceClient:Init()
 		local was = building
 
 		building = Mode ~= 'None'
+		smashing = Mode == 'Bulldoze'
 		refresh()
 		updatePanel()
 		task.defer(placePanel)

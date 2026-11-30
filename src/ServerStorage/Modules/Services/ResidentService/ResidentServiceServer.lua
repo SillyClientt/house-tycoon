@@ -102,7 +102,6 @@ local function makeRig(Role: string, Style: {[string]: any}): Model?
 	local description = Instance.new('HumanoidDescription')
 	local skin = pick(STL_CONFIGS.SkinTones)
 	local outfit = pick(Style.Outfits)
-	local small = RES_CONFIGS.Small[Role] == true
 
 	description.HeadColor = skin
 	description.LeftArmColor = skin
@@ -110,8 +109,6 @@ local function makeRig(Role: string, Style: {[string]: any}): Model?
 	description.TorsoColor = outfit
 	description.LeftLegColor = Color3.fromRGB(50, 55, 75)
 	description.RightLegColor = Color3.fromRGB(50, 55, 75)
-	description.HeightScale = if small then 0.75 else 1
-	description.WidthScale = if small then 0.85 else 1
 
 	local success, rig = pcall(function()
 		return PLS:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
@@ -127,7 +124,7 @@ local function makeRig(Role: string, Style: {[string]: any}): Model?
 
 	model.Name = Role
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.WalkSpeed = if small then 10 else 8
+	humanoid.WalkSpeed = 8
 
 	makeLabel(model, 'Role', 3.2, 24).Text = Role
 	makeLabel(model, 'Bubble', 4.6, 30)
