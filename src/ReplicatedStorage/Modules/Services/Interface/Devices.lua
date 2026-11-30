@@ -124,24 +124,44 @@ local function fitSides()
 	fitAbove(controls, jump)
 end
 
+local function inside(Object: GuiObject, Spot: UDim2, Anchor: Vector2): UDim2
+	local overhang = 0
+
+	for _, child in Object:GetDescendants() do
+		if child:IsA('GuiObject') and child.Visible and child.AbsoluteSize.X > 2 then
+			overhang = math.max(overhang, Object.AbsolutePosition.X - child.AbsolutePosition.X)
+		end
+	end
+
+	local left = Spot.X.Scale * hud.AbsoluteSize.X + Spot.X.Offset - Anchor.X * Object.AbsoluteSize.X - overhang
+
+	return if left < 4 then Spot + UDim2.fromOffset(math.ceil(4 - left), 0) else Spot
+end
+
+local function place(Object: GuiObject, Spot: UDim2, Anchor: Vector2)
+	local target = inside(Object, Spot, Anchor)
+
+	Object.AnchorPoint = Anchor
+
+	if Object.Position ~= target then
+		Object.Position = target
+	end
+end
+
 local function placeMoney()
 	if getJump() then
-		money.AnchorPoint = Vector2.zero
-		money.Position = MONEY_TOUCH
-		chips.AnchorPoint = Vector2.zero
+		place(money, MONEY_TOUCH, Vector2.zero)
 
 		local top = money.AbsolutePosition.Y - hud.AbsolutePosition.Y + money.AbsoluteSize.Y + 4
 
 		if top + chips.AbsoluteSize.Y <= hud.AbsoluteSize.Y * 0.74 then
-			chips.Position = UDim2.new(MONEY_TOUCH.X.Scale, 0, 0, top)
+			place(chips, UDim2.new(MONEY_TOUCH.X.Scale, 0, 0, top), Vector2.zero)
 		else
-			chips.Position = CHIPS_TOUCH
+			place(chips, CHIPS_TOUCH, Vector2.zero)
 		end
 	else
-		money.AnchorPoint = MONEY_SPOT.Anchor
-		money.Position = MONEY_SPOT.Position
-		chips.AnchorPoint = CHIPS_SPOT.Anchor
-		chips.Position = CHIPS_SPOT.Position
+		place(money, MONEY_SPOT.Position, MONEY_SPOT.Anchor)
+		place(chips, CHIPS_SPOT.Position, CHIPS_SPOT.Anchor)
 	end
 end
 
