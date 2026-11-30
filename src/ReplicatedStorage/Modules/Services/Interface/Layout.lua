@@ -499,6 +499,21 @@ local function lay()
 		areaRight = math.min(areaRight, box.X - gap)
 	end
 
+	-- the side buttons' icons stick out to the left of their frame
+	for _, object in {side, controls} do
+		if object and object.Visible then
+			local edge = object.AbsolutePosition.X
+
+			for _, child in object:GetDescendants() do
+				if child:IsA('GuiObject') and child.Visible and child.AbsoluteSize.X > 0 then
+					edge = math.min(edge, child.AbsolutePosition.X)
+				end
+			end
+
+			areaRight = math.min(areaRight, edge - hud.AbsolutePosition.X - gap)
+		end
+	end
+
 	if jump then
 		areaRight = math.min(areaRight, jump.X - gap)
 	end
