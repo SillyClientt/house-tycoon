@@ -666,8 +666,10 @@ function BuildServiceClient:SetMode(NewMode: string)
 		fingers[Input] = nil
 
 		-- a quick tap lifts before the wait is over: press and let go at once
+		-- (a fast swipe also lands here, so read where the finger ended before letting go)
 		if waitingTouch == Input and waitingStart and not touchBlocked then
 			startTouch(Input, waitingStart)
+			BuildServiceClient:Update()
 		end
 
 		if Input == buildTouch then

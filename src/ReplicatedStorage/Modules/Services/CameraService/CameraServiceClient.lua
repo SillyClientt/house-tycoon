@@ -169,14 +169,26 @@ function CameraServiceClient:Init()
 	CAM_CSignals.Turned:Connect(function()
 		facing = CFrame.Angles(0, math.rad(90), 0):VectorToWorldSpace(facing)
 
-		-- normal view: swing the player's own camera a quarter turn around the character
+		-- normal view: swing the player's own camera a quarter turn around the character.
+		-- Roblox's camera ignores a new CFrame, so it is set while Scriptable and handed back a frame later.
 		if not enabled then
 			local camera = WKS.CurrentCamera
 			local root = getRoot()
 			local centre = if root then root.Position else camera.Focus.Position
 			local pivot = CFrame.new(centre)
+			local goal = pivot * CFrame.Angles(0, math.rad(90), 0) * pivot:Inverse() * camera.CFrame
 
-			camera.CFrame = pivot * CFrame.Angles(0, math.rad(90), 0) * pivot:Inverse() * camera.CFrame
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = goal
+
+			task.spawn(function()
+				RNS.RenderStepped:Wait()
+
+				if not enabled then
+					camera.CameraType = Enum.CameraType.Custom
+					camera.CFrame = goal
+				end
+			end)
 		end
 	end)
 
