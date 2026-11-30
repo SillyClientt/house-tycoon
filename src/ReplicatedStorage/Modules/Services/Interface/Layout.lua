@@ -16,8 +16,11 @@ local PAGE = Vector2.new(1280, 720)
 local GAP = 10
 local MONEY_LIP = 0.23
 local PLAYER_LIST = 330
+local TABLET_SIDE = 500
+local SIZES = {Phone = 1, Tablet = 0.72, Desktop = 0.9}
+local WINDOW_LEAST = 0.85
 local WINDOWS = {'Career', 'Daily', 'Gifts', 'Settings', 'Store', 'Streets'}
-local PLAIN = {'StaffMoney', 'BoardExit', 'Notifications', 'PadHint'}
+local PLAIN = {'StaffMoney', 'BoardExit', 'PadHint'}
 local CENTRED = {'Catalogue', 'Jobs'}
 
 local plr = PLS.LocalPlayer :: Player
@@ -27,14 +30,35 @@ local hud = plrGui:WaitForChild('HUD') :: ScreenGui
 
 local spots: {[GuiObject]: Spot} = {}
 
-local function getUnit(): number
+local function getScreen(): Vector2
 	local size = hud.AbsoluteSize
 
 	if size.X < 2 or size.Y < 2 then
 		size = WKS.CurrentCamera.ViewportSize
 	end
 
-	return math.clamp(math.min(size.X / PAGE.X, size.Y / PAGE.Y), 0.3, 3)
+	return size
+end
+
+local function getKind(): string
+	if not INP_UTILS.IsTouch() then
+		return 'Desktop'
+	end
+
+	local size = getScreen()
+
+	return if math.min(size.X, size.Y) > TABLET_SIDE then 'Tablet' else 'Phone'
+end
+
+local function getUnit(): number
+	local size = getScreen()
+	local base = math.min(size.X / PAGE.X, size.Y / PAGE.Y)
+
+	return math.clamp(base * SIZES[getKind()], 0.3, 3)
+end
+
+local function overlaps(A: Box, B: Box): boolean
+	return A.X < B.X + B.W and B.X < A.X + A.W and A.Y < B.Y + B.H and B.Y < A.Y + A.H
 end
 
 local function fitShape(Object: GuiObject, Size: Vector2): Vector2
@@ -208,6 +232,7 @@ local function lay()
 	local touch = INP_UTILS.IsTouch()
 	local jump = if touch then getJump() else nil
 	local gap = GAP * unit
+	local windowUnit = math.max(unit, unit / SIZES[getKind()] * WINDOW_LEAST)
 
 	local profile = hud:FindFirstChild('Profile') :: GuiObject?
 	local menu = hud:FindFirstChild('Menu') :: GuiObject?
@@ -218,39 +243,47 @@ local function lay()
 	local bar = hud:FindFirstChild('BuildBar') :: GuiObject?
 	local banner = hud:FindFirstChild('Banner') :: GuiObject?
 	local colour = hud:FindFirstChild('PlaceColour') :: GuiObject?
+	local notes = hud:FindFirstChild('Notifications') :: GuiObject?
 	local tools = plrGui:FindFirstChild('HouseTools')
 	local panel = tools and tools:FindFirstChild('Panel') :: GuiObject?
 
-	local columnRight = 0
-	local menuBottom = 0
+	local leftBoxes: {Box} = {}
+	local topRight = 0
+	local profileBox: Box? = nil
 
 	if profile then
 		local box = keepIn(standard(profile, unit, screen), profile, gap * 0.4)
 		apply(profile, box)
-		columnRight = math.max(columnRight, box.X + box.W)
+		table.insert(leftBoxes, box)
+		profileBox = box
+		topRight = box.X + box.W
 	end
 
 	if menu then
 		local box = standard(menu, unit, screen)
 		apply(menu, box)
-		columnRight = math.max(columnRight, box.X + box.W)
-		menuBottom = box.Y + box.H
+		table.insert(leftBoxes, box)
 	end
 
 	if money and chips then
 		local moneyBox = standard(money, unit, screen)
 		local chipsBox = standard(chips, unit, screen)
 
-		if touch then
-			moneyBox.Y = menuBottom + gap
-			chipsBox.Y = moneyBox.Y + moneyBox.H * (1 + MONEY_LIP) + gap * 0.6
+		if touch and profileBox then
+			moneyBox.X = profileBox.X + profileBox.W + gap
+			moneyBox.Y = profileBox.Y
+			chipsBox.X = moneyBox.X
+			chipsBox.Y = moneyBox.Y + moneyBox.H * (1 + MONEY_LIP) + gap * 0.4
+			topRight = math.max(moneyBox.X + moneyBox.W, chipsBox.X + chipsBox.W)
+		else
+			keepIn(moneyBox, money, gap * 0.4)
+			keepIn(chipsBox, chips, gap * 0.4)
 		end
 
-		keepIn(moneyBox, money, gap * 0.4)
-		keepIn(chipsBox, chips, gap * 0.4)
 		apply(money, moneyBox)
 		apply(chips, chipsBox)
-		columnRight = math.max(columnRight, moneyBox.X + moneyBox.W, chipsBox.X + chipsBox.W)
+		table.insert(leftBoxes, moneyBox)
+		table.insert(leftBoxes, chipsBox)
 	end
 
 	local floor = if jump then jump.Y - gap else screen.Y - gap
@@ -269,11 +302,15 @@ local function lay()
 		end
 	end
 
-	local left = columnRight + gap
+	local left = gap
 	local right = screen.X - gap
 
 	if jump then
 		right = math.min(right, jump.X - gap)
+	end
+
+	if touch then
+		left = math.max(left, INP_UTILS.GetSmallStickWidth(screen.X) + gap)
 	end
 
 	local barBox: Box? = nil
@@ -283,16 +320,24 @@ local function lay()
 		local spot = remember(bar)
 		local full = spot.Size * unit
 		local bottom = screen.Y - (PAGE.Y - spot.Position.Y) * unit
-		local reach = right
 		local above = -topAbove(bar)
-		local fit = math.clamp((reach - left) / math.max(full.X, 1), 0.45, 1)
 		local toolsHeight = if panel then remember(panel).Size.Y * unit else 0
-		local top = bottom - full.Y * fit * (1 + above) - toolsHeight - gap
+		local top = bottom - full.Y * (1 + above) - toolsHeight - gap
+
+		for _, box in leftBoxes do
+			if box.Y + box.H > top then
+				left = math.max(left, box.X + box.W + gap)
+			end
+		end
+
+		local reach = right
+		local fit = math.clamp((reach - left) / math.max(full.X, 1), 0.45, 1)
 
 		if controlsBox and controlsBox.Y + controlsBox.H > top and (left + reach) / 2 + full.X * fit / 2 > controlsBox.X - gap then
 			reach = math.min(reach, controlsBox.X - gap)
 			fit = math.clamp((reach - left) / math.max(full.X, 1), 0.45, 1)
 		end
+
 		local size = full * fit
 
 		barBox = {X = (left + reach) / 2 - size.X / 2, Y = bottom - size.Y, W = size.X, H = size.Y}
@@ -326,6 +371,18 @@ local function lay()
 		apply(panel, {X = middle - size.X / 2, Y = bottom - size.Y, W = size.X, H = size.Y})
 	end
 
+	if notes then
+		local box = standard(notes, unit, screen)
+
+		for _, other in leftBoxes do
+			if overlaps(box, other) then
+				box.Y = math.max(box.Y, other.Y + other.H * (1 + MONEY_LIP) + gap)
+			end
+		end
+
+		apply(notes, box)
+	end
+
 	if colour then
 		apply(colour, standard(colour, unit, screen), true)
 	end
@@ -333,7 +390,7 @@ local function lay()
 	if banner then
 		local box = standard(banner, unit, screen)
 		local reserve = if STG:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList) and math.min(screen.X, screen.Y) > 500 then PLAYER_LIST else 0
-		local from = columnRight + gap
+		local from = topRight + gap
 		local to = screen.X - gap - reserve
 		local fit = math.clamp((to - from) / math.max(box.W, 1), 0.45, 1)
 		local w, h = box.W * fit, box.H * fit
@@ -353,7 +410,7 @@ local function lay()
 		local object = hud:FindFirstChild(name)
 
 		if object and object:IsA('GuiObject') then
-			apply(object, intoScreen(object, unit, screen))
+			apply(object, intoScreen(object, windowUnit, screen))
 		end
 	end
 
@@ -362,7 +419,7 @@ local function lay()
 		local window = gui and gui:FindFirstChild('Window')
 
 		if window and window:IsA('GuiObject') then
-			apply(window, intoScreen(window, unit, screen))
+			apply(window, intoScreen(window, windowUnit, screen))
 		end
 	end
 end

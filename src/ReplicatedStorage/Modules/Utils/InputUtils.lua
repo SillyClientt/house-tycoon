@@ -172,6 +172,10 @@ function InputUtils.IsControlTouch(Input: InputObject): boolean
 	return isControl(Input)
 end
 
+function InputUtils.GetSmallStickWidth(ScreenWidth: number): number
+	return math.max(ScreenWidth * SMALL_STICK.Width, SMALL_STICK.Least)
+end
+
 function InputUtils.SetSmallStick(On: boolean)
 	smallStick = On
 
