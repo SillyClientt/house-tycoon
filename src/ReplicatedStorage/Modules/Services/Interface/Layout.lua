@@ -6,6 +6,7 @@ local RPS = game:GetService('ReplicatedStorage')
 local RNS = game:GetService('RunService')
 local STG = game:GetService('StarterGui')
 local WKS = game:GetService('Workspace')
+local GUI = game:GetService('GuiService')
 
 local INP_UTILS = require(RPS.Modules.Utils.InputUtils)
 
@@ -234,7 +235,40 @@ local function contentShare(Panel: GuiObject): number
 	return math.clamp((right - left) / Panel.AbsoluteSize.X, 0.3, 1)
 end
 
+-- The Free Gift / Group / event pills sit in Roblox's top bar. TopbarSafeInsets sometimes reports a huge
+-- area after the screen changes size, which blew the pills up over everything, so the bar is placed by hand.
+local function layTopBar()
+	local pills = plrGui:FindFirstChild('TopPills') :: ScreenGui?
+	local bar = pills and pills:FindFirstChild('TopBar') :: GuiObject?
+	local inset = GUI.TopbarInset
+
+	if not pills or not bar or inset.Width < 2 or inset.Height < 2 then
+		return
+	end
+
+	if pills.ScreenInsets ~= Enum.ScreenInsets.None then
+		pills.ScreenInsets = Enum.ScreenInsets.None
+	end
+
+	local size = UDim2.fromOffset(math.floor(inset.Width), math.floor(inset.Height * 0.86))
+	local position = UDim2.fromOffset(math.floor(inset.Min.X + inset.Width / 2), math.floor(inset.Min.Y + inset.Height / 2))
+
+	if bar.AnchorPoint ~= Vector2.new(0.5, 0.5) then
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+	end
+
+	if bar.Size ~= size then
+		bar.Size = size
+	end
+
+	if bar.Position ~= position then
+		bar.Position = position
+	end
+end
+
 local function lay()
+	layTopBar()
+
 	local screen = hud.AbsoluteSize
 
 	if screen.X < 2 or screen.Y < 2 then
