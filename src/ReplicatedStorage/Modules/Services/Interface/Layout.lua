@@ -473,27 +473,31 @@ local function lay()
 		end
 	end
 
+	local function placeInArea(Object: GuiObject)
+		local spot = remember(Object)
+		local full = spot.Size * windowUnit
+		local above = overhangTop(Object)
+		local width = areaRight - areaLeft
+		local height = (screen.Y - gap - areaTop) / (1 + above)
+
+		-- not enough room beside the buttons (very small screen): fall back to the middle of the screen
+		if width < full.X * 0.6 or height < full.Y * 0.6 then
+			apply(Object, intoScreen(Object, windowUnit, screen))
+			return
+		end
+
+		local fit = math.min(1, width / math.max(full.X, 1), height / math.max(full.Y, 1))
+		local w, h = full.X * fit, full.Y * fit
+		local spare = (screen.Y - gap - areaTop) - h * (1 + above)
+
+		apply(Object, {X = areaLeft + (width - w) / 2, Y = areaTop + above * h + spare / 2, W = w, H = h})
+	end
+
 	for _, name in CENTRED do
 		local object = hud:FindFirstChild(name)
 
 		if object and object:IsA('GuiObject') then
-			local spot = remember(object)
-			local full = spot.Size * windowUnit
-			local above = overhangTop(object)
-			local width = areaRight - areaLeft
-			local height = (screen.Y - gap - areaTop) / (1 + above)
-
-			-- not enough room beside the buttons (very small screen): fall back to the middle of the screen
-			if width < full.X * 0.6 or height < full.Y * 0.6 then
-				apply(object, intoScreen(object, windowUnit, screen))
-			else
-				local fit = math.min(1, width / math.max(full.X, 1), height / math.max(full.Y, 1))
-				local w, h = full.X * fit, full.Y * fit
-
-				local spare = (screen.Y - gap - areaTop) - h * (1 + above)
-
-				apply(object, {X = areaLeft + (width - w) / 2, Y = areaTop + above * h + spare / 2, W = w, H = h})
-			end
+			placeInArea(object)
 		end
 	end
 
@@ -502,7 +506,7 @@ local function lay()
 		local window = gui and gui:FindFirstChild('Window')
 
 		if window and window:IsA('GuiObject') then
-			apply(window, intoScreen(window, windowUnit, screen))
+			placeInArea(window)
 		end
 	end
 end
