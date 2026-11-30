@@ -260,12 +260,15 @@ local function lay()
 		local full = spot.Size * unit
 		local bottom = screen.Y - (PAGE.Y - spot.Position.Y) * unit
 		local reach = right
-
-		if controlsBox and controlsBox.Y + controlsBox.H > bottom - full.Y * 1.3 then
-			reach = math.min(reach, controlsBox.X - gap)
-		end
-
+		local above = -topAbove(bar)
 		local fit = math.clamp((reach - left) / math.max(full.X, 1), 0.45, 1)
+		local toolsHeight = if panel then remember(panel).Size.Y * unit else 0
+		local top = bottom - full.Y * fit * (1 + above) - toolsHeight - gap
+
+		if controlsBox and controlsBox.Y + controlsBox.H > top and (left + reach) / 2 + full.X * fit / 2 > controlsBox.X - gap then
+			reach = math.min(reach, controlsBox.X - gap)
+			fit = math.clamp((reach - left) / math.max(full.X, 1), 0.45, 1)
+		end
 		local size = full * fit
 
 		barBox = {X = (left + reach) / 2 - size.X / 2, Y = bottom - size.Y, W = size.X, H = size.Y}
@@ -293,7 +296,8 @@ local function lay()
 		local middle = if barBox then barBox.X + barBox.W / 2 else (left + right) / 2
 		local bottom = barTop - gap * 0.6
 
-		middle = math.clamp(middle, left + size.X * share / 2, right - size.X * share / 2)
+		local low, high = left + size.X * share / 2, right - size.X * share / 2
+		middle = if low <= high then math.clamp(middle, low, high) else (left + right) / 2
 
 		apply(panel, {X = middle - size.X / 2, Y = bottom - size.Y, W = size.X, H = size.Y})
 	end
