@@ -15,6 +15,7 @@ Everything needed to understand, work on and rebuild the game lives in this repo
 - `docs/BUGS.md` every bug found, its real cause and the fix
 
 ## Folders
+- `place/` the full Studio place file, an index of every instance, and the source of every script in it
 - `src/` Rojo project content (all game code and the RemoteEvents)
 - `setup/` numbered Studio command-bar scripts that build the world, furniture and UI
 - `tools/` Studio helpers: deploy and verify script generators, the UI audit, a debug label, fast-forward snippets

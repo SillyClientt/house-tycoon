@@ -44,6 +44,7 @@ Each entry: what L saw, the real cause, the fix, and the lesson. Newest first in
 - DataService uses ProfileStore index `Public v0`. Changing it wipes everyone.
 
 ## Analytics, economy and Studio quirks
+- The repo's `EffectsUtils` was a simplified copy; the place runs the team's fuller version (pooled sound attachments in `Workspace.Temp`, droplet effects). Found by comparing the saved place with the repo; the repo now uses the place's version. Lesson: compare the place file with `src/` when a new one arrives.
 - A Luau `if ... then pcall() else false, nil` multi-value if-expression does not work; rewritten with an explicit `continue`.
 - `Interface/init.lua` and the FillRoom / FillRoof remotes were missing from the repo; added.
 - The command bar needs the Run button (Enter only adds a new line when the bar is expanded).

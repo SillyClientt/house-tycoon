@@ -46,4 +46,4 @@ Read this before changing anything. It is what the earlier chats learned the har
 - UI: real ScreenGuis in StarterGui (HUD, windows, TopPills, Tutorial, HouseTools). Built by `setup/` scripts, then scaled by `26_ScaleUI.lua`. Sizes use Scale, `UIAspectRatioConstraint` and AnchorPoints, plus runtime fitting in `Interface/Devices.lua`, `Interface/Canvas.lua` and `Interface/PlaceColour.lua`.
 - Models: furniture in `ReplicatedStorage.Assets.Furniture`, built by the furniture setup scripts. Stairs stretch to the ceiling at runtime (`FurnitureUtils.Stretch`).
 - World: built by `setup/1`, `10`, `15`, `21`, `23`, `28`, `32`.
-- The place file itself is not in the repo (see `docs/REBUILD.md`).
+- The whole place: `place/DesignAHouse.rbxl`, indexed in `place/TREE.md` with every script in `place/scripts/`. When L sends a newer place file, replace it and rerun `tools/rbxl_tree.py`.

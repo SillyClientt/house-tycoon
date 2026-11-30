@@ -493,7 +493,6 @@ FurnitureConfigs.Items = {
 	IceCreamCart = {Order = 128, Name = 'Ice Cream Cart', Category = 'Season', Cost = 220, Season = 'Summer'},
 	BeachChair = {Order = 129, Name = 'Beach Chair', Category = 'Season', Cost = 60, Season = 'Summer'},
 	SummerBall = {Order = 130, Name = 'Giant Beach Ball', Category = 'Season', Cost = 30, Season = 'Summer'},
-
 	RoyalSofa = {Order = 1, Name = 'Royal Sofa', Category = 'Premium', Cost = 900, Pass = 'Royal'},
 	RoyalThrone = {Order = 2, Name = 'Royal Throne', Category = 'Premium', Cost = 700, Pass = 'Royal'},
 	RoyalBed = {Order = 3, Name = 'Royal Bed', Category = 'Premium', Cost = 1200, Pass = 'Royal'},

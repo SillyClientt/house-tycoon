@@ -45,7 +45,9 @@ What L asked for, in order, and what was built. Commit ids are in brackets. Bugs
 - Every player and resident is full size.
 - Phone fixes: shop tabs, chips under the money, finger-sized colour panel, nothing off the left edge. Audited on desktop sizes, iPhone, iPad and PS5 in the emulator.
 
+## 30 Nov: everything in the repo
+- Docs for the next chat (WORKFLOW, HISTORY, BUGS), Studio tools, and the full place file with an instance index and every script's source in `place/`. The place had a fuller `EffectsUtils` and a tidier `FurnitureConfigs` than the repo; the repo now matches the place.
+
 ## Not done yet
 - Real phone, tablet and console hardware tests.
 - Creator Hub game pass and product ids in `StoreConfigs`.
-- The place file is not in the repo (see REBUILD.md).
