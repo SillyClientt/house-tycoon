@@ -295,6 +295,8 @@ local function lay()
 	local panel = tools and tools:FindFirstChild('Panel') :: GuiObject?
 
 	local leftBoxes: {Box} = {}
+	-- the row along the top-left (profile, and on touch the money and chips beside it)
+	local topRow: {Box} = {}
 	local rightBoxes: {Box} = {}
 	local topRight = 0
 	local profileBox: Box? = nil
@@ -303,6 +305,7 @@ local function lay()
 		local box = keepIn(standard(profile, unit, screen), profile, gap * 0.4)
 		apply(profile, box)
 		table.insert(leftBoxes, box)
+		table.insert(topRow, box)
 		profileBox = box
 		topRight = box.X + box.W
 	end
@@ -332,6 +335,11 @@ local function lay()
 		apply(chips, chipsBox)
 		table.insert(leftBoxes, moneyBox)
 		table.insert(leftBoxes, chipsBox)
+
+		if touch and profileBox then
+			table.insert(topRow, moneyBox)
+			table.insert(topRow, chipsBox)
+		end
 	end
 
 	local floor = if jump then jump.Y - gap else screen.Y - gap
@@ -491,12 +499,8 @@ local function lay()
 	local areaBottom = screen.Y - gap
 
 	-- top row (profile, and on touch the money and chips beside it): the area starts under it
-	local rowEnd = if profileBox then profileBox.Y + profileBox.H else screen.Y * 0.2
-
-	for _, box in leftBoxes do
-		if box.Y < rowEnd - 1 then
-			areaTop = math.max(areaTop, box.Y + box.H + gap * 0.5)
-		end
+	for _, box in topRow do
+		areaTop = math.max(areaTop, box.Y + box.H + gap * 0.5)
 	end
 
 	-- boxes low on the left (money on PC): the area ends above them
@@ -510,7 +514,7 @@ local function lay()
 	local areaLeft = gap
 
 	for _, box in leftBoxes do
-		if box.Y + box.H > areaTop and box.Y <= screen.Y * 0.6 then
+		if not table.find(topRow, box) and box.Y + box.H > areaTop and box.Y <= screen.Y * 0.6 then
 			areaLeft = math.max(areaLeft, box.X + box.W + gap)
 		end
 	end
