@@ -41,6 +41,13 @@ function BoardExit:Init()
 			end
 		end
 
+		-- the jump button sat on top of the board's bottom row
+		local touch = plrGui:FindFirstChild('TouchGui') :: ScreenGui?
+
+		if touch then
+			touch.Enabled = not reading
+		end
+
 		for _, name in {'Events', 'Career', 'HouseTools'} do
 			local gui = plrGui:FindFirstChild(name) :: ScreenGui?
 

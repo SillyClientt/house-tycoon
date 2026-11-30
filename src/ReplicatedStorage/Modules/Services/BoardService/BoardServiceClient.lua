@@ -8,6 +8,7 @@ local TWS = game:GetService('TweenService')
 local RNS = game:GetService('RunService')
 local CAS = game:GetService('ContextActionService')
 local SDS = game:GetService('SoundService')
+local GUI = game:GetService('GuiService')
 
 local BRD_CSignals = require(script.Parent.BoardClientSignals)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
@@ -602,6 +603,37 @@ local function setupLot(Lot: Instance)
 	render(Lot)
 end
 
+local VIEW_FOV = 50
+local VIEW_GAP = 12
+
+-- where the camera must sit so the whole board fits on screen and stays clear of the BACK button
+local function getViewSpot(Board: BasePart): CFrame
+	local camera = WKS.CurrentCamera
+	local screen = camera.ViewportSize
+	local inset = GUI:GetGuiInset()
+	local hud = plrGui:FindFirstChild('HUD')
+	local exit = hud and hud:FindFirstChild('BoardExit') :: GuiObject?
+	local reserve = if exit then exit.AbsoluteSize.X + VIEW_GAP * 2 else 0
+
+	-- free area: below the top bar, left of the BACK button
+	local left = VIEW_GAP
+	local top = inset.Y + VIEW_GAP
+	local width = math.max(screen.X - reserve - left, screen.X * 0.5)
+	local height = math.max(screen.Y - top - VIEW_GAP, screen.Y * 0.5)
+
+	local tall = math.tan(math.rad(VIEW_FOV / 2))
+	local wide = tall * screen.X / screen.Y
+	local distance = math.max(Board.Size.Y / 2 / tall * screen.Y / height, Board.Size.X / 2 / wide * screen.X / width, VIEW_DISTANCE * 0.6)
+
+	-- move the camera so the board sits in the middle of the free area
+	local perPixel = 2 * distance * tall / screen.Y
+	local shiftX = (left + width / 2) - screen.X / 2
+	local shiftY = (top + height / 2) - screen.Y / 2
+	local spot = Board.CFrame * CFrame.new(0, 0, -distance)
+
+	return CFrame.lookAt(spot.Position, Board.Position) * CFrame.new(-shiftX * perPixel, shiftY * perPixel, 0)
+end
+
 function BoardServiceClient:Focus(Lot: Instance)
 	local board = getBoard(Lot)
 	local camera = WKS.CurrentCamera
@@ -613,9 +645,7 @@ function BoardServiceClient:Focus(Lot: Instance)
 	focused = Lot
 	camera.CameraType = Enum.CameraType.Scriptable
 
-	local spot = board.CFrame * CFrame.new(0, 0, -VIEW_DISTANCE)
-
-	TWS:Create(camera, VIEW, {CFrame = CFrame.lookAt(spot.Position, board.Position), FieldOfView = 50}):Play()
+	TWS:Create(camera, VIEW, {CFrame = getViewSpot(board), FieldOfView = VIEW_FOV}):Play()
 
 	CAS:BindAction('Board Exit', function(Action: string, State: Enum.UserInputState)
 		if State == Enum.UserInputState.Begin then
@@ -648,6 +678,15 @@ function BoardServiceClient:GetFocused(): Instance?
 end
 
 function BoardServiceClient:Init()
+	-- the screen changed size (rotation, split view): fit the board again
+	WKS.CurrentCamera:GetPropertyChangedSignal('ViewportSize'):Connect(function()
+		local board = focused and getBoard(focused)
+
+		if board then
+			WKS.CurrentCamera.CFrame = getViewSpot(board)
+		end
+	end)
+
 	if not plrGui:FindFirstChild('Boards') then
 		make('Folder', {Name = 'Boards'}, plrGui)
 	end

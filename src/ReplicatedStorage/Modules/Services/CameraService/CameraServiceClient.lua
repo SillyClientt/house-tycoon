@@ -30,6 +30,13 @@ local height = 30
 local facing = Vector3.new(0, 0, -1)
 local pinch: RBXScriptConnection? = nil
 local pinchStart = height
+local shopping = false
+local refreshQueued = false
+-- the player's own camera before top view (kept relative to the character), so leaving top view puts it back
+local normalSpot: CFrame? = nil
+-- when top view last turned off; coming back soon after keeps the same angle
+local offAt = -math.huge
+local KEEP_ANGLE = 20
 
 local function getRoot(): BasePart?
 	local char = plr.Character
@@ -84,7 +91,13 @@ local function setEnabled(On: boolean)
 	local camera = WKS.CurrentCamera
 
 	if On then
-		findFacing()
+		if os.clock() - offAt > KEEP_ANGLE then
+			findFacing()
+		end
+
+		local start = getRoot()
+
+		normalSpot = if start then camera.CFrame - start.Position else nil
 		camera.CameraType = Enum.CameraType.Scriptable
 
 		RNS:BindToRenderStep('Top View', Enum.RenderPriority.Camera.Value + 1, render)
@@ -134,11 +147,18 @@ local function setEnabled(On: boolean)
 			pinch = nil
 		end
 
+		offAt = os.clock()
 		camera.CameraType = Enum.CameraType.Custom
 
 		local root = getRoot()
+		local saved = normalSpot
 
-		if root then
+		normalSpot = nil
+
+		if saved and root then
+			-- same angle and distance as before, wherever the character is now
+			camera.CFrame = saved + root.Position
+		elseif root then
 			camera.CFrame = CFrame.lookAt((root.CFrame * CFrame.new(0, 6, 16)).Position, root.Position + Vector3.new(0, 2, 0))
 		end
 	end
@@ -147,7 +167,26 @@ local function setEnabled(On: boolean)
 end
 
 local function refresh()
-	setEnabled((building or placing) and wanted)
+	-- wait for the frame to end: picking a new item stops and starts placing in one go,
+	-- and that must not flick the camera out of top view and back
+	if refreshQueued then
+		return
+	end
+
+	refreshQueued = true
+
+	task.defer(function()
+		refreshQueued = false
+
+		local busy = building or placing
+
+		-- opening the shop ends build mode, but the camera stays put until the shop closes
+		if not busy and shopping and enabled then
+			return
+		end
+
+		setEnabled(busy and wanted)
+	end)
 end
 
 function CameraServiceClient:Init()
@@ -159,6 +198,15 @@ function CameraServiceClient:Init()
 	FRN_CSignals.PlacingChanged:Connect(function(Id)
 		placing = Id ~= nil
 		refresh()
+	end)
+
+	task.spawn(function()
+		local catalogue = plr:WaitForChild('PlayerGui'):WaitForChild('HUD'):WaitForChild('Catalogue') :: GuiObject
+
+		catalogue:GetPropertyChangedSignal('Visible'):Connect(function()
+			shopping = catalogue.Visible
+			refresh()
+		end)
 	end)
 
 	CAM_CSignals.ViewToggled:Connect(function()
