@@ -18,6 +18,7 @@ local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)
 local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
+local LAYOUT = require(script.Parent.Layout)
 
 local plr = PLS.LocalPlayer :: Player
 local plrGui = plr.PlayerGui
@@ -791,18 +792,18 @@ local function placeCard()
 	local screen = gui.AbsoluteSize
 	local shape = card:FindFirstChildOfClass('UIAspectRatioConstraint')
 	local aspect = if shape then shape.AspectRatio else 4.5
-	local width = cardSize.X.Scale * screen.X
+	local width = cardSize.X.Scale * 1280 * LAYOUT.GetUnit()
 	local edge = if profile then profile.AbsolutePosition.X + profile.AbsoluteSize.X - gui.AbsolutePosition.X + 12 else 0
 	local room = screen.X - edge * 2
 
 	local busy = buildBar.Visible or FRN_Client:GetPlacing() ~= nil
-	local scale = if busy then 0.72 else 1
+	local wanted = width * (if busy then 0.72 else 1)
 
-	if room > 0 and width * scale > room then
-		card.Size = UDim2.fromOffset(room, room / aspect)
-	else
-		card.Size = UDim2.fromScale(cardSize.X.Scale * scale, cardSize.Y.Scale * scale)
+	if room > 0 and wanted > room then
+		wanted = room
 	end
+
+	card.Size = UDim2.fromOffset(wanted, wanted / aspect)
 end
 
 local function showCard(Step: number?, Plan: Plan?)

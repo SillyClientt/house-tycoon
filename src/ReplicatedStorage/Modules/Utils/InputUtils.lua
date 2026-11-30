@@ -1,6 +1,7 @@
 --!strict
 local InputUtils = {}
 
+local PLS = game:GetService('Players')
 local UIS = game:GetService('UserInputService')
 local WKS = game:GetService('Workspace')
 
@@ -24,6 +25,9 @@ local KEYBOARD = {
 	[Enum.UserInputType.MouseWheel] = true
 }
 
+local STICKS = {'DynamicThumbstickFrame', 'ThumbstickFrame'}
+local SMALL_STICK = {Width = 0.28, Height = 0.45, Least = 150}
+
 local changed = Instance.new('BindableEvent')
 
 local lastTouch: Vector3? = nil
@@ -31,6 +35,8 @@ local pointer: Vector2? = nil
 local device = 'Keyboard'
 local tracking = false
 local touches: {[InputObject]: boolean} = {}
+local stickSpots: {[GuiObject]: {Size: UDim2, Position: UDim2}} = {}
+local smallStick = false
 
 InputUtils.DeviceChanged = changed.Event
 
@@ -51,6 +57,45 @@ local function read(InputType: Enum.UserInputType)
 	end
 end
 
+local function getControls(): Instance?
+	local plr = PLS.LocalPlayer
+	local gui = plr and plr:FindFirstChild('PlayerGui')
+	local touch = gui and gui:FindFirstChild('TouchGui')
+
+	return touch and touch:FindFirstChild('TouchControlFrame')
+end
+
+local function inside(Object: Instance?, Position: Vector3): boolean
+	if not Object or not Object:IsA('GuiObject') or not Object.Visible then
+		return false
+	end
+
+	local corner = Object.AbsolutePosition
+	local far = corner + Object.AbsoluteSize
+
+	return Position.X >= corner.X and Position.Y >= corner.Y and Position.X <= far.X and Position.Y <= far.Y
+end
+
+local function isControl(Input: InputObject): boolean
+	local controls = getControls()
+
+	if not controls then
+		return false
+	end
+
+	if inside(controls:FindFirstChild('JumpButton'), Input.Position) then
+		return true
+	end
+
+	for _, name in STICKS do
+		if inside(controls:FindFirstChild(name), Input.Position) then
+			return true
+		end
+	end
+
+	return false
+end
+
 local function track()
 	if tracking then
 		return
@@ -69,7 +114,7 @@ local function track()
 	UIS.LastInputTypeChanged:Connect(read)
 
 	UIS.TouchStarted:Connect(function(Input, Processed)
-		if not Processed then
+		if not Processed and not isControl(Input) then
 			lastTouch = Input.Position
 			touches[Input] = true
 		end
@@ -121,6 +166,47 @@ function InputUtils.HasOtherTouch(Input: InputObject): boolean
 	end
 
 	return false
+end
+
+function InputUtils.IsControlTouch(Input: InputObject): boolean
+	return isControl(Input)
+end
+
+function InputUtils.SetSmallStick(On: boolean)
+	smallStick = On
+
+	local controls = getControls()
+
+	for _, name in STICKS do
+		local frame = controls and controls:FindFirstChild(name)
+
+		if frame and frame:IsA('GuiObject') then
+			local spot = stickSpots[frame]
+
+			if not spot then
+				spot = {Size = frame.Size, Position = frame.Position}
+				stickSpots[frame] = spot
+			end
+
+			if smallStick and name == 'DynamicThumbstickFrame' then
+				local parent = frame.Parent :: GuiObject
+				local width = math.max(SMALL_STICK.Width, SMALL_STICK.Least / math.max(parent.AbsoluteSize.X, 1))
+				local size = UDim2.fromScale(width, SMALL_STICK.Height)
+				local position = UDim2.fromScale(0, 1 - SMALL_STICK.Height)
+
+				if frame.Size ~= size then
+					frame.Size = size
+				end
+
+				if frame.Position ~= position then
+					frame.Position = position
+				end
+			elseif frame.Size ~= spot.Size or frame.Position ~= spot.Position then
+				frame.Size = spot.Size
+				frame.Position = spot.Position
+			end
+		end
+	end
 end
 
 function InputUtils.SetPointer(Position: Vector2?)

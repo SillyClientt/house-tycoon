@@ -7,6 +7,7 @@ local RPS = game:GetService('ReplicatedStorage')
 local CAS = game:GetService('ContextActionService')
 local RNS = game:GetService('RunService')
 local SDS = game:GetService('SoundService')
+local UIS = game:GetService('UserInputService')
 
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local FRN_CSignals = require(script.Parent.FurnitureClientSignals)
@@ -32,6 +33,7 @@ local highlight: Highlight? = nil
 local priceLabel: TextLabel? = nil
 local target: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
 local tapped: {Lot: Model, X: number, Z: number, Free: boolean}? = nil
+local touchHook: RBXScriptConnection? = nil
 
 local function makePreview(Id: string): Model
 	local model = (FRN_UTILS.GetAsset(Id) :: Model):Clone()
@@ -135,29 +137,35 @@ function FurnitureServiceClient:StartPlacing(Id: string)
 			return Enum.ContextActionResult.Pass
 		end
 
-		INP_UTILS.SetTouch(Input)
-
 		if Input.KeyCode == Enum.KeyCode.Q or Input.KeyCode == Enum.KeyCode.ButtonB then
 			FurnitureServiceClient:StopPlacing()
 		elseif Input.KeyCode == Enum.KeyCode.R or Input.KeyCode == Enum.KeyCode.ButtonY then
 			FurnitureServiceClient:Spin()
 		else
 			FurnitureServiceClient:Update()
-
-			local spot = target
-
-			if Input.UserInputType ~= Enum.UserInputType.Touch then
-				FurnitureServiceClient:Place()
-			elseif spot and tapped and tapped.Lot == spot.Lot and tapped.X == spot.X and tapped.Z == spot.Z then
-				tapped = nil
-				FurnitureServiceClient:Place()
-			else
-				tapped = spot
-			end
+			FurnitureServiceClient:Place()
 		end
 
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.UserInputType.MouseButton1, Enum.UserInputType.Touch, Enum.KeyCode.R, Enum.KeyCode.Q, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonB)
+	end, false, Enum.UserInputType.MouseButton1, Enum.KeyCode.R, Enum.KeyCode.Q, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonB)
+
+	touchHook = UIS.TouchStarted:Connect(function(Input: InputObject, Processed: boolean)
+		if Processed or INP_UTILS.IsControlTouch(Input) or INP_UTILS.HasOtherTouch(Input) then
+			return
+		end
+
+		INP_UTILS.SetTouch(Input)
+		FurnitureServiceClient:Update()
+
+		local spot = target
+
+		if spot and tapped and tapped.Lot == spot.Lot and tapped.X == spot.X and tapped.Z == spot.Z then
+			tapped = nil
+			FurnitureServiceClient:Place()
+		else
+			tapped = spot
+		end
+	end)
 
 	RNS:BindToRenderStep('Furniture Update', Enum.RenderPriority.Input.Value + 1, function()
 		FurnitureServiceClient:Update()
@@ -172,6 +180,12 @@ end
 
 function FurnitureServiceClient:StopPlacing()
 	CAS:UnbindAction('Furniture Input')
+
+	if touchHook then
+		touchHook:Disconnect()
+		touchHook = nil
+	end
+
 	RNS:UnbindFromRenderStep('Furniture Update')
 
 	if preview then

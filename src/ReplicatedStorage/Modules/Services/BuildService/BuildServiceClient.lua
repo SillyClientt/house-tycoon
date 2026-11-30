@@ -7,6 +7,7 @@ local RPS = game:GetService('ReplicatedStorage')
 local CAS = game:GetService('ContextActionService')
 local RNS = game:GetService('RunService')
 local SDS = game:GetService('SoundService')
+local UIS = game:GetService('UserInputService')
 
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local BLD_CSignals = require(script.Parent.BuildClientSignals)
@@ -222,6 +223,18 @@ local function clearPreview()
 	dragLot = nil
 	pendingKeys = {}
 	pendingRoom = nil
+end
+
+local touchHooks: {RBXScriptConnection} = {}
+local buildTouch: InputObject? = nil
+
+local function dropTouches()
+	for _, hook in touchHooks do
+		hook:Disconnect()
+	end
+
+	table.clear(touchHooks)
+	buildTouch = nil
 end
 
 local function getDirhams(): number
@@ -502,6 +515,7 @@ end
 
 function BuildServiceClient:SetMode(NewMode: string)
 	clearPreview()
+	dropTouches()
 
 	CAS:UnbindAction('Build Input')
 	RNS:UnbindFromRenderStep('Build Update')
@@ -536,14 +550,6 @@ function BuildServiceClient:SetMode(NewMode: string)
 			return Enum.ContextActionResult.Pass
 		end
 
-		INP_UTILS.SetTouch(Input)
-
-		if Input.UserInputType == Enum.UserInputType.Touch and INP_UTILS.HasOtherTouch(Input) then
-			clearPreview()
-
-			return Enum.ContextActionResult.Sink
-		end
-
 		if State == Enum.UserInputState.Begin then
 			BuildServiceClient:Press()
 		elseif State == Enum.UserInputState.End then
@@ -551,7 +557,31 @@ function BuildServiceClient:SetMode(NewMode: string)
 		end
 
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2, Enum.UserInputType.Touch, Enum.KeyCode.Q, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL2)
+	end, false, Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseButton2, Enum.KeyCode.Q, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonB, Enum.KeyCode.ButtonL2)
+
+	table.insert(touchHooks, UIS.TouchStarted:Connect(function(Input: InputObject, Processed: boolean)
+		if Processed or INP_UTILS.IsControlTouch(Input) then
+			return
+		end
+
+		INP_UTILS.SetTouch(Input)
+
+		if buildTouch then
+			buildTouch = nil
+			clearPreview()
+			return
+		end
+
+		buildTouch = Input
+		BuildServiceClient:Press()
+	end))
+
+	table.insert(touchHooks, UIS.TouchEnded:Connect(function(Input: InputObject)
+		if Input == buildTouch then
+			buildTouch = nil
+			BuildServiceClient:Release()
+		end
+	end))
 
 	RNS:BindToRenderStep('Build Update', Enum.RenderPriority.Input.Value + 1, function()
 		BuildServiceClient:Update()

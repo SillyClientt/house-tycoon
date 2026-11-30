@@ -41,9 +41,6 @@ local lines: {Part} = {}
 local watched: {[Instance]: boolean} = {}
 
 local panel: Frame
-local panelScale: UIScale
-local panelSpot: UDim2
-local buildBar: Frame
 local storyLabel: TextLabel
 local viewLabel: TextLabel
 local lightLabel: TextLabel
@@ -276,57 +273,11 @@ local function updatePanel()
 	panel.Visible = PLT_Client:GetPlot() ~= nil and (building or placing)
 end
 
-local function placePanel()
-	local gui = panel.Parent :: ScreenGui
-
-	if not panel.Visible then
-		return
-	end
-
-	if building and buildBar.Visible then
-		local barScale = buildBar:FindFirstChildOfClass('UIScale')
-		local middle = buildBar.AbsolutePosition.X + buildBar.AbsoluteSize.X / 2 - gui.AbsolutePosition.X
-		local top = buildBar.AbsolutePosition.Y
-
-		for _, child in buildBar:GetChildren() do
-			if child:IsA('GuiObject') and child.Visible and child.AbsolutePosition.Y < top then
-				top = child.AbsolutePosition.Y
-			end
-		end
-
-		top -= buildBar.AbsoluteSize.Y * 0.03 + gui.AbsolutePosition.Y
-
-		panelScale.Scale = if barScale then barScale.Scale else 1
-		panel.Position = UDim2.fromScale(middle / gui.AbsoluteSize.X, top / gui.AbsoluteSize.Y)
-	else
-		panelScale.Scale = 1
-		panel.Position = panelSpot
-	end
-end
-
 local function hookPanel()
 	local gui = plr:WaitForChild('PlayerGui'):WaitForChild('HouseTools')
 
 	panel = gui:WaitForChild('Panel') :: Frame
-	panelScale = panel:FindFirstChildOfClass('UIScale') or Instance.new('UIScale')
-	panelScale.Parent = panel
-	panelSpot = panel.Position
 	legend = panel:WaitForChild('Legend') :: Frame
-	buildBar = plr:WaitForChild('PlayerGui'):WaitForChild('HUD'):WaitForChild('BuildBar') :: Frame
-
-	for _, name in {'AbsolutePosition', 'AbsoluteSize', 'Visible'} do
-		buildBar:GetPropertyChangedSignal(name):Connect(placePanel)
-	end
-
-	panel:GetPropertyChangedSignal('Visible'):Connect(placePanel)
-
-	for _, child in buildBar:GetChildren() do
-		if child:IsA('GuiObject') then
-			child:GetPropertyChangedSignal('Visible'):Connect(function()
-				task.defer(placePanel)
-			end)
-		end
-	end
 
 	local floors = panel:WaitForChild('Floors') :: Frame
 	local view = panel:WaitForChild('View') :: TextButton
@@ -399,7 +350,6 @@ function ViewServiceClient:Init()
 		smashing = Mode == 'Bulldoze'
 		refresh()
 		updatePanel()
-		task.defer(placePanel)
 
 		if was ~= building then
 			drawGrid()
