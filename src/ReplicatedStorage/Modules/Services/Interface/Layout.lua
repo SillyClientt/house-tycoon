@@ -486,11 +486,31 @@ local function lay()
 
 	-- the shop and job list sit in the free space: right of the left buttons, under the money row,
 	-- left of the side buttons, so they never cover the money or the menu
-	local areaLeft = gap
 	local areaRight = screen.X - gap
+	local areaTop = gap
+	local areaBottom = screen.Y - gap
+
+	-- top row (profile, and on touch the money and chips beside it): the area starts under it
+	local rowEnd = if profileBox then profileBox.Y + profileBox.H else screen.Y * 0.2
 
 	for _, box in leftBoxes do
-		if box.Y < screen.Y * 0.6 then
+		if box.Y < rowEnd - 1 then
+			areaTop = math.max(areaTop, box.Y + box.H + gap * 0.5)
+		end
+	end
+
+	-- boxes low on the left (money on PC): the area ends above them
+	for _, box in leftBoxes do
+		if box.Y > screen.Y * 0.6 then
+			areaBottom = math.min(areaBottom, box.Y - gap)
+		end
+	end
+
+	-- the menu column reaching below the top row: the area starts right of it
+	local areaLeft = gap
+
+	for _, box in leftBoxes do
+		if box.Y + box.H > areaTop and box.Y <= screen.Y * 0.6 then
 			areaLeft = math.max(areaLeft, box.X + box.W + gap)
 		end
 	end
@@ -518,20 +538,12 @@ local function lay()
 		areaRight = math.min(areaRight, jump.X - gap)
 	end
 
-	local areaTop = gap
-
-	for _, box in leftBoxes do
-		if box.X + box.W > areaLeft - gap and box.Y < screen.Y * 0.4 then
-			areaTop = math.max(areaTop, box.Y + box.H + gap * 0.5)
-		end
-	end
-
 	local function placeInArea(Object: GuiObject)
 		local spot = remember(Object)
 		local full = spot.Size * windowUnit
 		local above = overhangTop(Object)
 		local width = areaRight - areaLeft
-		local height = (screen.Y - gap - areaTop) / (1 + above)
+		local height = (areaBottom - areaTop) / (1 + above)
 
 		-- not enough room beside the buttons (very small screen): fall back to the middle of the screen
 		if width < full.X * 0.6 or height < full.Y * 0.6 then
@@ -541,7 +553,7 @@ local function lay()
 
 		local fit = math.min(1, width / math.max(full.X, 1), height / math.max(full.Y, 1))
 		local w, h = full.X * fit, full.Y * fit
-		local spare = (screen.Y - gap - areaTop) - h * (1 + above)
+		local spare = (areaBottom - areaTop) - h * (1 + above)
 
 		apply(Object, {X = areaLeft + (width - w) / 2, Y = areaTop + above * h + spare / 2, W = w, H = h})
 	end
