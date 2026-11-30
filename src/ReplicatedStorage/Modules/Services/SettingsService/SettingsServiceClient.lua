@@ -120,6 +120,30 @@ local function load()
 	applyVolumes()
 end
 
+-- play a short bit of the sound at the new volume, so the slider can be heard working
+local PREVIEW_LENGTH = 2
+local previewing: {[string]: Sound} = {}
+
+local function preview(Config: {[string]: any})
+	local group = groups[Config.Id]
+
+	if not Config.Preview or not group or previewing[Config.Id] then
+		return
+	end
+
+	local sound = Instance.new('Sound')
+	sound.SoundId = Config.Preview
+	sound.SoundGroup = group
+	sound.Parent = SDS
+	sound:Play()
+	previewing[Config.Id] = sound
+
+	task.delay(PREVIEW_LENGTH, function()
+		previewing[Config.Id] = nil
+		sound:Destroy()
+	end)
+end
+
 local function hook()
 	local gui = plr:WaitForChild('PlayerGui'):WaitForChild('Settings')
 	local button = INT_UTILS.GetSideButton('Settings')
@@ -135,6 +159,7 @@ local function hook()
 	for _, config in SET_CONFIGS.Groups do
 		INT_UTILS.HookSlider(list:WaitForChild(config.Id) :: Frame, values[config.Id], function(Value)
 			set(config.Id, Value)
+			preview(config)
 		end)
 	end
 

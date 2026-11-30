@@ -20,7 +20,7 @@ AnimalConfigs.Meadow = {Min = 175, Max = 620}
 AnimalConfigs.Swimmers = 4
 AnimalConfigs.Birds = 6
 
-AnimalConfigs.SoundRange = 70
+AnimalConfigs.SoundRange = 110
 AnimalConfigs.SoundEvery = {12, 35}
 AnimalConfigs.AnimateRange = 220
 AnimalConfigs.PlotMargin = 6
