@@ -248,6 +248,7 @@ local function lay()
 	local panel = tools and tools:FindFirstChild('Panel') :: GuiObject?
 
 	local leftBoxes: {Box} = {}
+	local rightBoxes: {Box} = {}
 	local topRight = 0
 	local profileBox: Box? = nil
 
@@ -302,7 +303,12 @@ local function lay()
 			end
 		end
 
-		apply(side, shrinkDown(box, floor))
+		box = shrinkDown(box, floor)
+		apply(side, box)
+
+		if side.Visible then
+			table.insert(rightBoxes, box)
+		end
 	end
 
 	if controls then
@@ -311,6 +317,7 @@ local function lay()
 
 		if controls.Visible then
 			controlsBox = box
+			table.insert(rightBoxes, box)
 		end
 	end
 
@@ -404,6 +411,18 @@ local function lay()
 		local reserve = if STG:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList) and math.min(screen.X, screen.Y) > 500 then PLAYER_LIST else 0
 		local from = topRight + gap
 		local to = screen.X - gap - reserve
+		local staff = hud:FindFirstChild('StaffMoney') :: GuiObject?
+
+		if staff and staff.Visible then
+			table.insert(rightBoxes, standard(staff, unit, screen))
+		end
+
+		for _, other in rightBoxes do
+			if other.Y < box.Y + box.H then
+				to = math.min(to, other.X - gap)
+			end
+		end
+
 		local fit = math.clamp((to - from) / math.max(box.W, 1), 0.45, 1)
 		local w, h = box.W * fit, box.H * fit
 
