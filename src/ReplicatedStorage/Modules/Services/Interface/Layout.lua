@@ -290,7 +290,19 @@ local function lay()
 	local controlsBox: Box? = nil
 
 	if side then
-		apply(side, shrinkDown(standard(side, unit, screen), floor))
+		local box = standard(side, unit, screen)
+		local staff = hud:FindFirstChild('StaffMoney') :: GuiObject?
+
+		if touch and profileBox then
+			box.Y = profileBox.Y
+
+			if staff and staff.Visible then
+				local staffBox = standard(staff, unit, screen)
+				box.Y = staffBox.Y + staffBox.H + gap
+			end
+		end
+
+		apply(side, shrinkDown(box, floor))
 	end
 
 	if controls then
