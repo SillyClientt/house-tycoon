@@ -99,6 +99,21 @@ local function pinLayout(Layout: UIGridStyleLayout, Horizontal: boolean, Length:
 	end
 end
 
+-- UIPadding scale inside a ScrollingFrame is measured against the whole canvas, not the visible window,
+-- so a long list got more and more padding and its last row was pushed out of reach. Turn it into pixels.
+local function pinPadding(Pad: UIPadding, Horizontal: boolean, Length: number)
+	local first = if Horizontal then 'PaddingLeft' else 'PaddingTop'
+	local second = if Horizontal then 'PaddingRight' else 'PaddingBottom'
+
+	for _, side in {first, second} do
+		local value = pinned(Pad, side, (Pad :: any)[side], Length)
+
+		if value and (Pad :: any)[side] ~= value then
+			(Pad :: any)[side] = value
+		end
+	end
+end
+
 local function fit(Scroll: ScrollingFrame)
 	local auto = Scroll.AutomaticCanvasSize
 
@@ -127,6 +142,10 @@ local function fit(Scroll: ScrollingFrame)
 				local length = if horizontal then window.X else window.Y
 
 				pinLayout(layout, horizontal, length)
+
+				if pad then
+					pinPadding(pad, horizontal, length)
+				end
 
 				if layout:IsA('UIListLayout') then
 					for _, child in Scroll:GetChildren() do
