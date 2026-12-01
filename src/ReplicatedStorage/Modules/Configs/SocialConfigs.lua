@@ -20,4 +20,20 @@ SocialConfigs.RefreshEvery = 120
 SocialConfigs.LikeReward = 150
 SocialConfigs.LikeOwnerReward = 300
 
+-- inviting friends: the inviter gets this when a friend joins from their invite (once per friend)
+SocialConfigs.InviteReward = 250
+SocialConfigs.InviteMax = 20
+
+-- Roblox notification when the tenants have paid a lot of rent while the player is away.
+-- Off until MessageId is filled in. Setup (Creator Hub): Engagement > Notifications > make a string
+-- with the {amount} parameter, copy its id here; make an Open Cloud API key with user notifications
+-- write for this experience, add it to the experience Secrets as SecretName; turn on HTTP requests.
+SocialConfigs.RentNotify = {
+	MessageId = '',
+	SecretName = 'notify_key',
+	UniverseId = 10777985939,
+	AfterHours = 4,
+	CheckEvery = 120
+}
+
 return SocialConfigs

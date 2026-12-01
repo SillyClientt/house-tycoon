@@ -19,6 +19,8 @@ local SOC_CONFIGS = require(RPS.Modules.Configs.SocialConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
+local Invites = require(script.Parent.Invites)
+local RentNotify = require(script.Parent.RentNotify)
 
 local stores: {[string]: OrderedDataStore} = {}
 local names: {[number]: string} = {}
@@ -415,6 +417,7 @@ function SocialServiceServer:Init()
 		if Player.Parent == PLS then
 			ready[Player] = true
 			checkGroup(Player, false)
+			task.spawn(Invites.Joined, Player)
 		end
 	end
 
@@ -423,6 +426,8 @@ function SocialServiceServer:Init()
 	for _, player in PLS:GetPlayers() do
 		task.spawn(added, player)
 	end
+
+	RentNotify:Init()
 
 	DAT_Server:addPlayerRemovingCallback(function(Player)
 		submit(Player)

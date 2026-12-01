@@ -225,6 +225,7 @@ local function load(Player: Player)
 
 	if step == 1 then
 		ANL_SSignals.Track:Fire(Player, 'TutorialStarted')
+		task.spawn(PLT_Server.ClaimFirst, PLT_Server, Player)
 	end
 
 	setStep(Player, step)

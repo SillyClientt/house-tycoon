@@ -23,6 +23,7 @@ local data = {
 	Onboarding = 0,
 	Tutorial = 0,
 	Group = false,
+	Invited = {},
 	Boards = {}
 }
 

@@ -45,7 +45,11 @@ AnalyticsConfigs.Custom = {
 	PurchaseDone = true,
 	GroupJoined = true,
 	TutorialSkipped = true,
-	TutorialDone = true
+	TutorialDone = true,
+	FavoritePrompted = true,
+	InvitePrompted = true,
+	NotifyPrompted = true,
+	FriendInvited = true
 }
 
 AnalyticsConfigs.Counted = {
@@ -78,7 +82,10 @@ AnalyticsConfigs.ClientEvents = {
 	StreetsOpened = true,
 	SettingsOpened = true,
 	TutorialStarted = true,
-	TutorialSkipped = true
+	TutorialSkipped = true,
+	FavoritePrompted = true,
+	InvitePrompted = true,
+	NotifyPrompted = true
 }
 
 return AnalyticsConfigs

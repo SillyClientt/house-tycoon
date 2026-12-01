@@ -136,9 +136,66 @@ function PlotServiceServer:Init()
 		end
 	end)
 
+	RPS.Remotes.PlotService.UpgradeRoad.OnServerEvent:Connect(function(Player)
+		local plot = playerPlots[Player]
+
+		if plot then
+			PlotServiceServer:UpgradeRoad(Player, plot)
+		end
+	end)
+
 	PLS.PlayerRemoving:Connect(function(Player: Player)
 		PlotServiceServer:Release(Player)
 	end)
+end
+
+local function padSpot(Plot: Model): CFrame?
+	local pad = Plot:FindFirstChild('ClaimPad')
+
+	if pad and pad:IsA('BasePart') then
+		return pad.CFrame
+	elseif pad and pad:IsA('Model') then
+		return pad:GetPivot()
+	end
+
+	return nil
+end
+
+-- new players get the closest free street straight away, so they can start building at once
+function PlotServiceServer:ClaimFirst(Player: Player)
+	if playerPlots[Player] then
+		return
+	end
+
+	local character = Player.Character or Player.CharacterAdded:Wait()
+	local root = character:WaitForChild('HumanoidRootPart', 10) :: BasePart?
+	local best: Model? = nil
+	local bestDistance = math.huge
+
+	for _, plot in WKS.Plots:GetChildren() do
+		local spot = plot:IsA('Model') and not plot:GetAttribute('Owner') and padSpot(plot)
+
+		if spot then
+			local distance = if root then (spot.Position - root.Position).Magnitude else 0
+
+			if distance < bestDistance then
+				best = plot
+				bestDistance = distance
+			end
+		end
+	end
+
+	if not best or Player.Parent ~= PLS or playerPlots[Player] then
+		return
+	end
+
+	PlotServiceServer:Claim(Player, best)
+
+	local spot = padSpot(best)
+
+	if spot and root and root.Parent then
+		character:PivotTo(spot + Vector3.new(0, 4, 0))
+	end
 end
 
 function PlotServiceServer:GetPlot(Player: Player): Model?
