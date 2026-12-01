@@ -10,6 +10,7 @@ local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSi
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PLT_SSignals = require(SSG.Modules.Services.PlotService.PlotServerSignals)
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
+local HSE_Server = require(SSG.Modules.Services.HouseService.HouseServiceServer)
 local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local BLD_UTILS = require(RPS.Modules.Utils.BuildUtils)
@@ -157,10 +158,30 @@ local function evaluate(Player: Player)
 		current += 1
 	end
 
+	-- a small reward for every step finished, so the first house pays off before the end
+	for done = step, current - 1 do
+		local reward = TUT_CONFIGS.StepRewards[TUT_CONFIGS.Steps[done].Id]
+
+		if reward then
+			ECN_SSignals.Reward:Fire(Player, {Dirhams = reward, Reputation = nil, Prestige = nil, Transaction = Enum.AnalyticsEconomyTransactionType.Onboarding}, 'TutorialStep')
+			RPS.Remotes.InterfaceService.Notify:FireClient(Player, 'NICE! +'..reward..' DIRHAMS', Color3.fromRGB(80, 200, 110), 'ClaimReward')
+		end
+	end
+
 	if current > #TUT_CONFIGS.Steps then
 		finish(Player, true)
 	elseif current ~= step then
 		setStep(Player, current)
+	end
+
+	-- the first house starts by itself: no walking to the board and reading it on the first visit
+	if current <= #TUT_CONFIGS.Steps and TUT_CONFIGS.Steps[current].Id == 'Client' then
+		local first = getLots(Player)[1]
+
+		if first and not first:GetAttribute('JobType') then
+			HSE_Server:Accept(Player, first, 0)
+			task.defer(evaluate, Player)
+		end
 	end
 end
 

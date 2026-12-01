@@ -21,10 +21,25 @@ type Session = {
 	Counts: {[string]: number},
 	Funnels: {[string]: {Id: string, Step: number}},
 	Economy: {[string]: Pending},
-	LastClient: number
+	LastClient: number,
+	Device: string
 }
 
 local sessions: {[Player]: Session} = {}
+
+-- extra columns on funnel/custom events, so the dashboard can split by device and game version
+local DEVICES = {Touch = true, PC = true, Console = true}
+local FIELD_DEVICE = Enum.AnalyticsCustomFieldKeys.CustomField01.Name
+local FIELD_VERSION = Enum.AnalyticsCustomFieldKeys.CustomField02.Name
+
+local function fields(Player: Player): {[string]: string}
+	local session = sessions[Player]
+
+	return {
+		[FIELD_DEVICE] = if session then session.Device else 'Unknown',
+		[FIELD_VERSION] = 'v'..game.PlaceVersion
+	}
+end
 local stepOf: {[string]: {[string]: number}} = {}
 
 for funnel, steps in ANL_CONFIGS.Funnels do
@@ -60,7 +75,7 @@ local function onboard(Player: Player, Name: string)
 		local stepName = ANL_CONFIGS.Onboarding[index]
 
 		try(function()
-			ANS:LogOnboardingFunnelStepEvent(Player, index, stepName)
+			ANS:LogOnboardingFunnelStepEvent(Player, index, stepName, fields(Player))
 		end)
 	end
 
@@ -89,7 +104,7 @@ local function funnel(Player: Player, Session: Session, Name: string, Key: strin
 
 		for index = current.Step + 1, step do
 			try(function()
-				ANS:LogFunnelStepEvent(Player, funnelName, current.Id, index, ANL_CONFIGS.Funnels[funnelName][index])
+				ANS:LogFunnelStepEvent(Player, funnelName, current.Id, index, ANL_CONFIGS.Funnels[funnelName][index], fields(Player))
 			end)
 		end
 
@@ -119,7 +134,7 @@ local function track(Player: Player, Name: string, Value: number?, Key: string?)
 		end)
 	elseif ANL_CONFIGS.Custom[Name] then
 		try(function()
-			ANS:LogCustomEvent(Player, Name, Value or 1)
+			ANS:LogCustomEvent(Player, Name, Value or 1, fields(Player))
 		end)
 	end
 end
@@ -171,7 +186,7 @@ local function playtime(Player: Player, Session: Session)
 			Session.Playtime = index
 
 			try(function()
-				ANS:LogFunnelStepEvent(Player, 'Playtime', Session.PlaytimeId, index, step.Name)
+				ANS:LogFunnelStepEvent(Player, 'Playtime', Session.PlaytimeId, index, step.Name, fields(Player))
 			end)
 		end
 	end
@@ -189,7 +204,8 @@ local function start(Player: Player)
 		Counts = {},
 		Funnels = {},
 		Economy = {},
-		LastClient = 0
+		LastClient = 0,
+		Device = 'Unknown'
 	}
 
 	sessions[Player] = session
@@ -234,8 +250,14 @@ function AnalyticsServiceServer:Init()
 		track(Player, 'StreetClaimed')
 	end)
 
-	RPS.Remotes.AnalyticsService.Track.OnServerEvent:Connect(function(Player, Name: any)
+	RPS.Remotes.AnalyticsService.Track.OnServerEvent:Connect(function(Player, Name: any, Extra: any)
 		local session = sessions[Player]
+
+		-- the client says once what device it is on
+		if session and Name == 'Device' and typeof(Extra) == 'string' and DEVICES[Extra] and session.Device == 'Unknown' then
+			session.Device = Extra
+			return
+		end
 
 		if not session or typeof(Name) ~= 'string' or not ANL_CONFIGS.ClientEvents[Name] or os.clock() - session.LastClient < 0.5 then
 			return

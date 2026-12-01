@@ -61,6 +61,15 @@ Each entry: what L saw, the real cause, the fix, and the lesson. Newest first in
 - **Kids stuck in build mode at the sell step.** Fix: if building or placing during the Client or Sell step, the hint is "TAP STOP!" on the STOP button.
 - **"A house is done! Go to its board" banner covered the build area.** Fix: `Banner.lua` stays hidden while `TutorialStep` is set and not 99.
 
+## Player retention (funnel, 1 Dec 2026)
+Funnel before: 24% left before taking a job, 49% left between the first wall and the first floor, 31% finished a house and never sold or rented it.
+- **Walls -> floor drop.** Cause: the tutorial asked for a closed room built wall by wall; on a tablet one missed side meant no room, so the Floor step never came. Fix: dragging corner to corner builds the 4 walls of a room in one go (`GridUtils.GetWallEdges`, rooms when both sides are at least 1 cell and not thinner than 0.3 of the long side; the price tag says "ROOM!"). The tutorial now shows one corner-to-corner drag. `RoomHelper` (build mode) puts red pulsing posts and "CLOSE THIS GAP!" on open wall ends when no room is closed, and a "FILL FLOOR / ADD ROOF" button over a closed room.
+- **Leaving before the first job.** Fix: when the tutorial reaches the Client step, the first yard gets a free build job by itself (`TutorialServiceServer`), so a new player goes straight to building.
+- **Small wins early.** Each tutorial step pays a little (`TutorialConfigs.StepRewards`, 400 DH in all) with a "NICE! +X" toast.
+- **Finished but never cashed in.** Fix: `HouseDone` pops up when a house first meets its job: stars, worth, SELL / RENT / KEEP DECORATING. Once per job (key = lot + JobStart).
+- **Reason to come back.** Rented houses pay 25% of their rent while the player is away, up to 8 hours, paid once on the next visit after the street is restored ("YOUR TENANTS PAID +X DIRHAMS WHILE YOU WERE AWAY"). `JobConfigs.OfflineRent`, uses the saved `Street.SavedAt`.
+- **Funnel data now splits by device and version.** Funnel, onboarding and custom events carry CustomField01 = Touch / PC / Console (sent once by `Interface/Tracking`) and CustomField02 = place version (v###). Compare funnels from v277 on with the older data.
+
 ## Data and streets
 - **Players should claim a street on rejoin, not get one automatically.** Fix: `SaveServiceServer.loadPlayer` restores houses only after a street is claimed.
 - DataService uses ProfileStore index `Public v0`. Changing it wipes everyone.

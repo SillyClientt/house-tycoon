@@ -40,7 +40,7 @@ local barSize = INT_UTILS.GetRefSize(bar)
 local TOOLS = {'Wall', 'Floor', 'Door', 'Window', 'Roof', 'Paint', 'Colour', 'Bulldoze'}
 
 local HINTS = {
-	Wall = 'HOLD AND DRAG TO BUILD WALLS!',
+	Wall = 'DRAG A LINE FOR A WALL, OR CORNER TO CORNER FOR A ROOM!',
 	Floor = 'CLICK INSIDE A ROOM TO FILL IT, OR DRAG!',
 	Door = 'CLICK A WALL TO ADD A DOOR!',
 	Window = 'CLICK A WALL TO ADD A WINDOW!',

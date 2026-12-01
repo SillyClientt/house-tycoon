@@ -803,7 +803,9 @@ function BuildServiceClient:UpdateWall()
 
 		local pieces = {}
 
-		for _, key in GRD_UTILS.GetLineEdges(startX, startZ, endX, endZ, GRD_UTILS.GetBounds(lot)) do
+		local edges, isRoom = GRD_UTILS.GetWallEdges(startX, startZ, endX, endZ, GRD_UTILS.GetBounds(lot))
+
+		for _, key in edges do
 			if BLD_UTILS.CanPlaceWall(lot, key) then
 				table.insert(pendingKeys, key)
 				table.insert(pieces, wallPiece(lot, key, BuildServiceClient.Rise))
@@ -816,7 +818,7 @@ function BuildServiceClient:UpdateWall()
 		showGhosts(pieces, good and configColor(config) or Color3.fromRGB(255, 80, 80))
 
 		if #pieces > 0 then
-			showPrice(pieces[#pieces].CFrame.Position + Vector3.new(0, pieces[#pieces].Size.Y / 2, 0), INT_UTILS.FormatNumber(cost)..' DIRHAMS', good)
+			showPrice(pieces[#pieces].CFrame.Position + Vector3.new(0, pieces[#pieces].Size.Y / 2, 0), (if isRoom then 'ROOM! ' else '')..INT_UTILS.FormatNumber(cost)..' DIRHAMS', good)
 		else
 			showPrice(nil, '', true)
 		end

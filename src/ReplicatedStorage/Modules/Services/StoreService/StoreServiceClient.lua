@@ -125,7 +125,7 @@ local function open(Tab: string?)
 end
 
 local BUSY_PANELS = {'Catalogue', 'Jobs', 'Controls', 'BoardExit'}
-local BUSY_WINDOWS = {'Career', 'Daily', 'Gifts', 'Settings', 'Streets'}
+local BUSY_WINDOWS = {'Career', 'Daily', 'Gifts', 'Settings', 'Streets', 'HouseDone'}
 
 -- true while the player is shopping, building, reading a board, in a window or still in the tutorial
 local function isBusy(): boolean

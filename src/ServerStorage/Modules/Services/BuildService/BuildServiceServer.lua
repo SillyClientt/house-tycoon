@@ -325,7 +325,7 @@ function BuildServiceService:Init()
 		local valid = {}
 
 		local bounds = GRD_UTILS.GetBounds(lot)
-		local keys = merge(GRD_UTILS.GetLineEdges(AX, AZ, BX, BZ, bounds), if Mirror == true then GRD_UTILS.GetLineEdges(MAX - AX, AZ, MAX - BX, BZ, bounds) else nil)
+		local keys = merge((GRD_UTILS.GetWallEdges(AX, AZ, BX, BZ, bounds)), if Mirror == true then (GRD_UTILS.GetWallEdges(MAX - AX, AZ, MAX - BX, BZ, bounds)) else nil)
 
 		for _, key in keys do
 			if BLD_UTILS.CanPlaceWall(lot, key) then

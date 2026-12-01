@@ -178,6 +178,39 @@ function GridUtils.GetLineEdges(AX: number, AZ: number, BX: number, BZ: number, 
 	return edges
 end
 
+-- how square a drag must be to build a whole room instead of one straight wall
+local ROOM_SHAPE = 0.3
+
+-- a straight drag gives one wall line; a corner-to-corner drag gives the 4 walls of a closed room
+function GridUtils.GetWallEdges(AX: number, AZ: number, BX: number, BZ: number, Bounds: Bounds): ({string}, boolean)
+	local width = math.abs(BX - AX)
+	local depth = math.abs(BZ - AZ)
+
+	if math.min(width, depth) < 1 or math.min(width, depth) / math.max(width, depth) < ROOM_SHAPE then
+		return GridUtils.GetLineEdges(AX, AZ, BX, BZ, Bounds), false
+	end
+
+	local edges = {}
+
+	for _, z in {AZ, BZ} do
+		for x = math.min(AX, BX), math.max(AX, BX) - 1 do
+			if GridUtils.EdgeInBounds('H', x, z, Bounds) then
+				table.insert(edges, GridUtils.EdgeKey('H', x, z))
+			end
+		end
+	end
+
+	for _, x in {AX, BX} do
+		for z = math.min(AZ, BZ), math.max(AZ, BZ) - 1 do
+			if GridUtils.EdgeInBounds('V', x, z, Bounds) then
+				table.insert(edges, GridUtils.EdgeKey('V', x, z))
+			end
+		end
+	end
+
+	return edges, true
+end
+
 function GridUtils.GetRectCells(AX: number, AZ: number, BX: number, BZ: number, Bounds: Bounds): {string}
 	local cells = {}
 

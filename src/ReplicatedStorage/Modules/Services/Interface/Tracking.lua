@@ -1,7 +1,9 @@
 --!strict
 local Tracking = {}
 
+local GUS = game:GetService('GuiService')
 local PLS = game:GetService('Players')
+local UIS = game:GetService('UserInputService')
 local RPS = game:GetService('ReplicatedStorage')
 
 local plrGui = (PLS.LocalPlayer :: Player).PlayerGui
@@ -27,7 +29,19 @@ local function watch(Object: GuiObject, Event: string)
 	end)
 end
 
+local function device(): string
+	if GUS:IsTenFootInterface() then
+		return 'Console'
+	elseif UIS.TouchEnabled and not UIS.KeyboardEnabled then
+		return 'Touch'
+	end
+
+	return 'PC'
+end
+
 function Tracking:Init()
+	RPS.Remotes.AnalyticsService.Track:FireServer('Device', device())
+
 	for name, event in WINDOWS do
 		task.spawn(function()
 			local window = plrGui:WaitForChild(name):WaitForChild('Window') :: GuiObject

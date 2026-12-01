@@ -537,6 +537,24 @@ local function makePlan(Step: number): Plan?
 	end
 
 	if config.Id == 'Walls' then
+		-- nothing built yet: one corner-to-corner drag builds the whole room
+		local all = {}
+
+		for _, side in getSides(lot) do
+			for _, key in side.Edges do
+				if not BLD_UTILS.HasWall(lot, key) then
+					table.insert(all, edgeGhost(lot, key))
+				end
+			end
+		end
+
+		if #all == 8 then
+			local x, z = getRoomCorner(lot)
+
+			return {Hint = 'Room', Drag = {point(lot, x, z, 0.5), point(lot, x + 2, z + 2, 0.5)}, Ghosts = all}
+		end
+
+		-- some walls are there: guide the missing sides one by one
 		for _, side in getSides(lot) do
 			local missing = {}
 

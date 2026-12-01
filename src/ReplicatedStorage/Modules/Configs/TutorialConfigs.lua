@@ -4,6 +4,15 @@ local TutorialConfigs = {}
 TutorialConfigs.Done = 99
 TutorialConfigs.SkipFrom = 3
 TutorialConfigs.Reward = 1000
+-- small cash after each tutorial step (paid once, when the step is done)
+TutorialConfigs.StepRewards = {
+	Walls = 100,
+	Floor = 50,
+	Door = 50,
+	Window = 50,
+	Roof = 75,
+	Furnish = 75
+}
 TutorialConfigs.Search = 'COZY BED'
 TutorialConfigs.Windows = {'Daily', 'Store', 'Career', 'Streets', 'Settings'}
 TutorialConfigs.NearBoard = 14
@@ -35,6 +44,7 @@ TutorialConfigs.Hints = {
 	Window = {Icon = 'Window', Text = 'TAP WINDOW!'},
 	Roof = {Icon = 'Roof', Text = 'TAP ROOF!'},
 	Drag = {Icon = 'Wall', Text = 'DRAG LIKE THIS!'},
+	Room = {Icon = 'Wall', Text = 'DRAG CORNER TO CORNER!'},
 	Inside = {Icon = 'Hand', Text = 'TAP HERE!'},
 	OnWall = {Icon = 'Hand', Text = 'TAP THIS WALL!'},
 	Stop = {Icon = 'Hand', Text = 'TAP STOP!'},

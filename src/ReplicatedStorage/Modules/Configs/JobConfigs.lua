@@ -11,6 +11,9 @@ JobConfigs.SafeShare = 0.7
 JobConfigs.StretchShare = 1.6
 JobConfigs.RentShare = 0.02
 JobConfigs.RentInterval = 30
+
+-- tenants keep paying a part of the rent while the player is away (paid once when they come back)
+JobConfigs.OfflineRent = {Share = 0.25, MaxHours = 8, MinMinutes = 5}
 JobConfigs.StyleShare = 0.7
 JobConfigs.OfferCount = 3
 JobConfigs.RejectCooldown = 0.5

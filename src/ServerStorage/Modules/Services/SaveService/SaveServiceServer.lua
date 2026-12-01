@@ -30,6 +30,34 @@ local CELL_FOLDERS = {Floors = 'F', Roofs = 'R'}
 local cache: {[Player]: {[string]: any}} = {}
 local restoring: {[Player]: boolean} = {}
 local loaded: {[Player]: boolean} = {}
+local paidAway: {[Player]: boolean} = {}
+
+-- rent the tenants paid while the player was offline, paid once per session
+local function payAway(Player: Player, SavedAt: any)
+	local rules = JOB_CONFIGS.OfflineRent
+
+	if paidAway[Player] or typeof(SavedAt) ~= 'number' then
+		return
+	end
+
+	paidAway[Player] = true
+
+	local away = os.time() - SavedAt
+
+	if away < rules.MinMinutes * 60 then
+		return
+	end
+
+	local ticks = math.min(away, rules.MaxHours * 3600) / JOB_CONFIGS.RentInterval * rules.Share
+	local paid = HSE_Server:PayRentFor(Player, ticks)
+
+	if paid > 0 then
+		local hours = math.floor(math.min(away, rules.MaxHours * 3600) / 3600)
+		local time = if hours >= 1 then hours..(if hours == 1 then ' HOUR' else ' HOURS') else math.floor(away / 60)..' MINUTES'
+
+		RPS.Remotes.InterfaceService.Notify:FireClient(Player, 'YOUR TENANTS PAID +'..paid..' DIRHAMS WHILE YOU WERE AWAY ('..time..')!', Color3.fromRGB(90, 255, 120))
+	end
+end
 
 local function ready(Player: Player): boolean
 	return loaded[Player] == true and Player.Parent == PLS and DAT_Server:hasProfile(Player)
@@ -255,6 +283,7 @@ local function restoreStreet(Player: Player, Plot: Model)
 	cache[Player] = street
 
 	RPS.Remotes.InterfaceService.Notify:FireClient(Player, 'WELCOME BACK! YOUR STREET IS JUST HOW YOU LEFT IT!', Color3.fromRGB(90, 255, 120))
+	task.delay(3, payAway, Player, street.SavedAt)
 end
 
 local function snapshot(Player: Player, Plot: Model?)
@@ -353,12 +382,14 @@ function SaveServiceServer:Init()
 		end
 
 		if cache[Player] then
+			cache[Player].SavedAt = os.time()
 			Data.Street = cache[Player]
 		end
 
 		cache[Player] = nil
 		loaded[Player] = nil
 		restoring[Player] = nil
+		paidAway[Player] = nil
 	end)
 
 	PLS.PlayerAdded:Connect(loadPlayer)

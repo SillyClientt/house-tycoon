@@ -20,7 +20,7 @@ local PLAYER_LIST = 330
 local TABLET_SIDE = 500
 local SIZES = {Phone = 1, Tablet = 0.72, Desktop = 0.9}
 local WINDOW_LEAST = 0.85
-local WINDOWS = {'Career', 'Daily', 'Gifts', 'Settings', 'Store', 'Streets'}
+local WINDOWS = {'Career', 'Daily', 'Gifts', 'Settings', 'Store', 'Streets', 'HouseDone'}
 local PLAIN = {'StaffMoney', 'BoardExit', 'PadHint'}
 local CENTRED = {'Catalogue', 'Jobs'}
 
