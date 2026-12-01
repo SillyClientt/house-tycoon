@@ -245,6 +245,7 @@ local function refresh()
 		if #rooms == 0 then
 			-- no closed room yet: show where the walls are open
 			local height = BLD_UTILS.GetCeiling(lot)
+			local ends: {Vector3} = {}
 
 			for _, spot in open do
 				count += 1
@@ -255,7 +256,25 @@ local function refresh()
 				marker.Size = Vector3.new(1.4, height + 1, 1.4)
 				marker.CFrame = CFrame.new(base)
 				marker.Transparency = 0.25 + math.sin(os.clock() * 6) * 0.15
-				showGap = showGap or base + Vector3.new(0, height / 2, 0)
+				table.insert(ends, base)
+			end
+
+			-- the label sits between the two open ends closest together: that is the gap to close
+			local best = if showGap then 0 else math.huge
+
+			for i = 1, #ends do
+				for j = i + 1, #ends do
+					local gap = (ends[i] - ends[j]).Magnitude
+
+					if gap < best then
+						best = gap
+						showGap = (ends[i] + ends[j]) / 2 + Vector3.new(0, height / 2, 0)
+					end
+				end
+			end
+
+			if not showGap and ends[1] then
+				showGap = ends[1] + Vector3.new(0, height / 2, 0)
 			end
 		elseif not offer then
 			-- a closed room: offer the floor first, then the roof
