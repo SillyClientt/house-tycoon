@@ -142,13 +142,14 @@ function Goal:Init()
 		end
 	end)
 
-	DAT_Client:getChangedSignal('Dirhams'):Connect(refresh)
-	plr:GetAttributeChangedSignal('TutorialStep'):Connect(refresh)
+	plr:GetAttributeChangedSignal('TutorialStep'):Connect(function()
+		pcall(refresh)
+	end)
 
 	task.spawn(function()
 		while true do
-			refresh()
-			task.wait(1)
+			pcall(refresh)
+			task.wait(0.5)
 		end
 	end)
 end
