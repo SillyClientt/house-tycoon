@@ -7,6 +7,7 @@ local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SDS = game:GetService('SoundService')
 
+local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
@@ -126,6 +127,13 @@ local function check()
 			close()
 		end
 
+		return
+	end
+
+	-- the tutorial has its own sell step, so stay quiet until it is over
+	local step = plr:GetAttribute('TutorialStep')
+
+	if typeof(step) == 'number' and step ~= TUT_CONFIGS.Done then
 		return
 	end
 
