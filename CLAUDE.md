@@ -1,5 +1,10 @@
 # house-tycoon: instructions for Claude
 
+> **Playbook first:** before any work, read `roblox-toolkit/docs/PLAYBOOK.md` in `SillyClientt/portfolio-pieces`
+> (attach it with read access if it isn't here). It has the first-build rule, the art pipelines and every lesson
+> from our other games. After the session, add what you learned to `roblox-toolkit/docs/LESSONS-LOG.md` there.
+> This repo's own rules below win where they differ.
+
 > **ForgeGUI images:** never upload, import or commit one before running `tools/forgegui_clean.py` and getting `FORGEGUI_CLEAN OK`. Full rule below.
 
 ## ForgeGUI images: mandatory cleanup (read every time)
