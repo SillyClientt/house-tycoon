@@ -1,10 +1,12 @@
 --!strict
 local TutorialServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
@@ -158,7 +160,6 @@ local function evaluate(Player: Player)
 		current += 1
 	end
 
-	-- a small reward for every step finished, so the first house pays off before the end
 	for done = step, current - 1 do
 		local reward = TUT_CONFIGS.StepRewards[TUT_CONFIGS.Steps[done].Id]
 
@@ -174,7 +175,6 @@ local function evaluate(Player: Player)
 		setStep(Player, current)
 	end
 
-	-- the first house starts by itself: no walking to the board and reading it on the first visit
 	if current <= #TUT_CONFIGS.Steps and TUT_CONFIGS.Steps[current].Id == 'Client' then
 		local first = getLots(Player)[1]
 

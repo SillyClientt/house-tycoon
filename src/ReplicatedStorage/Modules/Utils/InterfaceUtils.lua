@@ -1,6 +1,7 @@
 --!strict
 local InterfaceUtils = {}
 
+--// Services
 local TWS = game:GetService('TweenService')
 local RNS = game:GetService('RunService')
 local RPS = game:GetService('ReplicatedStorage')
@@ -8,6 +9,7 @@ local PLS = game:GetService('Players')
 local UIS = game:GetService('UserInputService')
 local GUS = game:GetService('GuiService')
 
+--// Modules
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local INP_UTILS = require(RPS.Modules.Utils.InputUtils)

@@ -1,11 +1,13 @@
 --!strict
 local PlotServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
@@ -161,7 +163,6 @@ local function padSpot(Plot: Model): CFrame?
 	return nil
 end
 
--- new players get the closest free street straight away, so they can start building at once
 function PlotServiceServer:ClaimFirst(Player: Player)
 	if playerPlots[Player] then
 		return

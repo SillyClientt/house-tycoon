@@ -1,12 +1,14 @@
 --!strict
 local ResidentServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 local PFS = game:GetService('PathfindingService')
 local TWS = game:GetService('TweenService')
 
+--// Modules
 local HSE_SSignals = require(SSG.Modules.Services.HouseService.HouseServerSignals)
 local RES_CONFIGS = require(RPS.Modules.Configs.ResidentConfigs)
 local STL_CONFIGS = require(RPS.Modules.Configs.StyleConfigs)

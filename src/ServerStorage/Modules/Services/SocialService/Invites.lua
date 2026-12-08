@@ -1,11 +1,12 @@
 --!strict
--- Friend invites: when someone joins from a player's invite, the inviter gets a reward (once per friend).
 local Invites = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
@@ -17,7 +18,6 @@ local function notify(Player: Player, Text: string)
 	RPS.Remotes.InterfaceService.Notify:FireClient(Player, Text, GOOD, 'ClaimReward')
 end
 
--- call once the new player's data has loaded
 function Invites.Joined(Player: Player)
 	local ok, data = pcall(Player.GetJoinData, Player)
 	local inviterId = if ok and typeof(data) == 'table' then data.ReferredByPlayerId else nil

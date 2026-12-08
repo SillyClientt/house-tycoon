@@ -1,6 +1,7 @@
 --!strict
 local BuildServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local WKS = game:GetService('Workspace')
 local RPS = game:GetService('ReplicatedStorage')
@@ -8,6 +9,7 @@ local CAS = game:GetService('ContextActionService')
 local RNS = game:GetService('RunService')
 local SDS = game:GetService('SoundService')
 
+--// Modules
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local BLD_CSignals = require(script.Parent.BuildClientSignals)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)

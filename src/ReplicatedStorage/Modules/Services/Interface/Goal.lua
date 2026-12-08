@@ -1,11 +1,11 @@
 --!strict
--- The "next goal" pill in the top bar: the cheapest thing the player can buy next (a new road or a
--- bigger yard), how close they are, and one tap to buy it when they have the money.
 local Goal = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)

@@ -1,6 +1,7 @@
 --!strict
 local BoardServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
@@ -9,6 +10,7 @@ local RNS = game:GetService('RunService')
 local CAS = game:GetService('ContextActionService')
 local SDS = game:GetService('SoundService')
 
+--// Modules
 local BRD_CSignals = require(script.Parent.BoardClientSignals)
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)

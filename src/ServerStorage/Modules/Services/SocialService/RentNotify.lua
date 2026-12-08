@@ -1,15 +1,14 @@
 --!strict
--- Sends a Roblox notification ("your tenants paid X DH") a few hours after a player leaves with
--- rented houses. Players who left are kept in a MemoryStore list, so any running server can send it.
--- Does nothing until SocialConfigs.RentNotify.MessageId is set (see the setup note there).
 local RentNotify = {}
 
+--// Services
 local HTP = game:GetService('HttpService')
 local MSS = game:GetService('MemoryStoreService')
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local PLT_Server = require(SSG.Modules.Services.PlotService.PlotServiceServer)
 local SOC_CONFIGS = require(RPS.Modules.Configs.SocialConfigs)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)
@@ -74,7 +73,6 @@ local function sendDue()
 	local due = waiting:GetRangeAsync(Enum.SortDirection.Ascending, 20, nil, {sortKey = os.time()})
 
 	for _, entry in due do
-		-- remove first, so two servers never send the same one
 		local removed = pcall(waiting.RemoveAsync, waiting, entry.key)
 
 		if removed and typeof(entry.value) == 'table' then
@@ -91,7 +89,6 @@ function RentNotify:Init()
 	end
 
 	PLS.PlayerAdded:Connect(function(Player)
-		-- back already: no need to call them
 		try(waiting.RemoveAsync, waiting, tostring(Player.UserId))
 	end)
 
@@ -111,7 +108,6 @@ function RentNotify:Init()
 		end
 	end)
 
-	-- remember each player's rent while they play (their street is cleared as they leave)
 	task.spawn(function()
 		while true do
 			task.wait(20)

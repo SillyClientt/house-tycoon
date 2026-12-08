@@ -1,10 +1,12 @@
 --!strict
 local Gift = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local GFT_CONFIGS = require(RPS.Modules.Configs.GiftConfigs)
 local STR_CONFIGS = require(RPS.Modules.Configs.StoreConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)

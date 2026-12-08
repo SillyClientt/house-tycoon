@@ -1,10 +1,12 @@
 --!strict
 local AnimalServiceClient = {}
 
+--// Services
 local RPS = game:GetService('ReplicatedStorage')
 local RNS = game:GetService('RunService')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local ANM_CONFIGS = require(RPS.Modules.Configs.AnimalConfigs)
 local SET_Client = require(RPS.Modules.Services.SettingsService.SettingsServiceClient)
 

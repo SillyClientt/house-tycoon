@@ -1,6 +1,7 @@
 --!strict
 local FurnitureServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local WKS = game:GetService('Workspace')
 local RPS = game:GetService('ReplicatedStorage')
@@ -9,6 +10,7 @@ local RNS = game:GetService('RunService')
 local SDS = game:GetService('SoundService')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local FRN_CSignals = require(script.Parent.FurnitureClientSignals)
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
@@ -35,7 +37,6 @@ local target: {Lot: Model, X: number, Z: number, Free: boolean, Fits: boolean}? 
 local tapped: {Lot: Model, X: number, Z: number, Free: boolean, Fits: boolean}? = nil
 local touchHook: RBXScriptConnection? = nil
 
--- how far (in studs) a second tap may land from the first and still count as "tap it again"
 local TAP_SLACK = 2
 
 local function nearTap(Spot: {X: number, Z: number}, Last: {X: number, Z: number}): boolean
@@ -168,8 +169,6 @@ function FurnitureServiceClient:StartPlacing(Id: string)
 
 		local spot = target
 
-		-- a finger is never exact, so a second tap on or near the preview places it where it already is
-		-- (only when it fits there; otherwise the tap just moves the preview)
 		if spot and tapped and tapped.Fits and tapped.Lot == spot.Lot and nearTap(spot, tapped) then
 			target = tapped
 			tapped = nil

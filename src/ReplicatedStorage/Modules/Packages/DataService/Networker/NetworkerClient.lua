@@ -2,16 +2,14 @@
 local RunService = game:GetService("RunService")
 
 local Packages = script.Parent.Parent
+
+--// Modules
 local Signal = require(Packages.Signal)
 local NetworkerUtils = require(script.Parent.NetworkerUtils)
 
 type NetworkTag = NetworkerUtils.NetworkTag
 type RemotesContainer = NetworkerUtils.RemotesContainer
 
---[=[
-	NetworkerClient facilitates the communication of client-sided networking and handles server networking instructions  
-	@class NetworkerClient  
-]=]
 local NetworkerClient = {}
 NetworkerClient.__index = NetworkerClient
 
@@ -25,12 +23,6 @@ export type NetworkerClient = typeof(setmetatable(
 	NetworkerClient
 	))
 
---[=[
-	Constructs a new NetworkerClient  
-	@param networkTag NetworkTag -- The unqiue tag of the networker  
-	@param module {} -- The class or service the networker will be communicating with  
-	@return NetworkerClient  
-]=]
 function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClient
 	assert(RunService:IsClient(), "NetworkerClient can only be created on the client")
 
@@ -79,11 +71,6 @@ function NetworkerClient.new(networkTag: NetworkTag, module: {}): NetworkerClien
 	return self
 end
 
---[=[
-	Gets the Signal for the given key. Changed signals are used to notify the client when a value has been changed on the server using the set methods.  
-	@param key string -- The key of the signal  
-	@return Signal -- Returns the Signal  
-]=]
 function NetworkerClient.getServerChangedSignal<T>(self: NetworkerClient, key: string): Signal.Signal<T>
 	if not self.changedSignals[key] then
 		self.changedSignals[key] = Signal.new()
@@ -92,25 +79,12 @@ function NetworkerClient.getServerChangedSignal<T>(self: NetworkerClient, key: s
 	return self.changedSignals[key]
 end
 
---[=[
-	calls a method on the server.  
-	@param method string -- The method to fire  
-	@param ... any -- The arguments to pass to the method  
-	@return ()  
-]=]
 function NetworkerClient.fire(self: NetworkerClient, method: string, ...: any?): ()
 	if RunService:IsRunning() then
 		self.remotes.RemoteEvent:FireServer(method, ...)
 	end
 end
 
---[=[
-	calls a method on the server, and returns its result. 
-	@param method string -- The method to fire  
-	@param ... any -- The arguments to pass to the method  
-	@return any? -- The result of the method
-	@yields
-]=]
 function NetworkerClient.fetch(self: NetworkerClient, method: string, ...: any): ...any
 	if not RunService:IsRunning() then
 		return nil
@@ -119,10 +93,6 @@ function NetworkerClient.fetch(self: NetworkerClient, method: string, ...: any):
 	return self.remotes.RemoteFunction:InvokeServer(method, ...)
 end
 
---[=[
-	Destroys the NetworkerClient and cleans up all connections  
-	@return ()  
-]=]
 function NetworkerClient.destroy(self: NetworkerClient): ()
 	if self.remotes then
 		self.remotes:Destroy()

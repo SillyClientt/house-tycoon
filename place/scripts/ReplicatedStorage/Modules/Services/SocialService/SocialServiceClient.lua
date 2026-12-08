@@ -1,10 +1,12 @@
 --!strict
 local SocialServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 

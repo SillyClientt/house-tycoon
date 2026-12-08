@@ -1,11 +1,13 @@
 --!strict
 local DailyServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 local HTS = game:GetService('HttpService')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local HSE_SSignals = require(SSG.Modules.Services.HouseService.HouseServerSignals)

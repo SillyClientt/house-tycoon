@@ -1,11 +1,13 @@
 --!strict
 local Money = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SDS = game:GetService('SoundService')
 local TWS = game:GetService('TweenService')
 
+--// Modules
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)

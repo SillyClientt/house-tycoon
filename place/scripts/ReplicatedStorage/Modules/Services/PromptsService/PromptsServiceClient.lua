@@ -1,5 +1,6 @@
 local PromptsServiceClient = {}
 
+--// Services
 local UserInputService = game:GetService("UserInputService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
@@ -178,7 +179,7 @@ local function createPrompt(prompt, inputType, gui)
 	frame.BackgroundTransparency = .6
 	frame.BackgroundColor3 = Color3.new(0.07, 0.07, 0.07)
 	frame.Parent = promptUI
-	
+
 	local aspectRatio = Instance.new("UIAspectRatioConstraint")
 	aspectRatio.AspectRatio = 3
 	aspectRatio.Parent = frame
@@ -192,7 +193,6 @@ local function createPrompt(prompt, inputType, gui)
 	inputFrame.BackgroundTransparency = 1
 	inputFrame.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	inputFrame.Parent = frame
-
 
 	local resizeableInputFrame = Instance.new("Frame")
 	resizeableInputFrame.Size = UDim2.fromScale(1, 1)
@@ -241,7 +241,7 @@ local function createPrompt(prompt, inputType, gui)
 	table.insert(tweensForButtonHoldEnd, TweenService:Create(actionSroke, tweenInfoFast, { Transparency = 0 }))
 	table.insert(tweensForFadeOut, TweenService:Create(actionSroke, tweenInfoFast, { Transparency = 1 }))
 	table.insert(tweensForFadeIn, TweenService:Create(actionSroke, tweenInfoFast, { Transparency = 0 }))
-	
+
 	table.insert(tweensForFadeOut, TweenService:Create(frame, tweenInfoFast, { BackgroundTransparency = 1 }))
 	table.insert(tweensForFadeIn, TweenService:Create(frame, tweenInfoFast, { BackgroundTransparency = .6 }))
 
@@ -259,20 +259,16 @@ local function createPrompt(prompt, inputType, gui)
 	local objectFontFace = objectText.FontFace
 	objectFontFace.Weight = Enum.FontWeight.Bold
 	objectText.FontFace = objectFontFace
-	
+
 	local objectSroke = Instance.new('UIStroke')
 	objectSroke.Parent = objectText
-	
+
 	table.insert(tweensForButtonHoldBegin, TweenService:Create(objectText, tweenInfoFast, { TextTransparency = 1 }))
-	--table.insert(tweensForButtonHoldEnd, TweenService:Create(objectText, tweenInfoFast, { TextTransparency = 0 }))
 	table.insert(tweensForFadeOut, TweenService:Create(objectText, tweenInfoFast, { TextTransparency = 1 }))
-	--table.insert(tweensForFadeIn, TweenService:Create(objectText, tweenInfoFast, { TextTransparency = 0 }))
 
 	table.insert(tweensForButtonHoldBegin, TweenService:Create(objectSroke, tweenInfoFast, { Transparency = 1 }))
-	--table.insert(tweensForButtonHoldEnd, TweenService:Create(objectSroke, tweenInfoFast, { Transparency = 0 }))
 	table.insert(tweensForFadeOut, TweenService:Create(objectSroke, tweenInfoFast, { Transparency = 1 }))
-	--table.insert(tweensForFadeIn, TweenService:Create(objectSroke, tweenInfoFast, { Transparency = 0 }))
-	
+
 	table.insert(
 		tweensForButtonHoldBegin,
 		TweenService:Create(frame, tweenInfoFast, { Size = UDim2.fromScale(0.5, 1)})
@@ -293,16 +289,15 @@ local function createPrompt(prompt, inputType, gui)
 	local roundFrame = Instance.new("TextButton")
 	roundFrame.Text = ''
 	roundFrame.Name = "RoundFrame"
-	
+
 	roundFrame.BackgroundColor3 = buttonBackFrameColor
 	roundFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 	roundFrame.Position = UDim2.fromScale(0.5, 0.5)
 	roundFrame.Size = UDim2.fromScale(1.01,1.01)
 	roundFrame.BackgroundTransparency = 1
 	roundFrame.Parent = resizeableInputFrame
-	
+
 	local roundedFrameCorner = Instance.new("UICorner")
-	--roundedFrameCorner.CornerRadius = UDim.new(0.5, 0)
 	roundedFrameCorner.Parent = roundFrame
 
 	table.insert(tweensForFadeOut, TweenService:Create(roundFrame, tweenInfoQuick, { BackgroundTransparency = 1 }))
@@ -334,7 +329,7 @@ local function createPrompt(prompt, inputType, gui)
 	end)
 
 	promptUI.Active = true
-	
+
 	if inputType == Enum.ProximityPromptInputType.Gamepad then
 		if GamepadButtonImage[prompt.GamepadKeyCode] then
 			local icon = Instance.new("ImageLabel")
@@ -348,7 +343,7 @@ local function createPrompt(prompt, inputType, gui)
 			icon.Parent = resizeableInputFrame
 			table.insert(tweensForFadeOut, TweenService:Create(icon, tweenInfoQuick, { ImageTransparency = 1 }))
 			table.insert(tweensForFadeIn, TweenService:Create(icon, tweenInfoQuick, { ImageTransparency = 0 }))
-			
+
 			roundFrame.BackgroundColor3 = GamepadButtonColor[prompt.GamepadKeyCode] or roundFrame.BackgroundColor3
 		end
 	elseif inputType == Enum.ProximityPromptInputType.Touch then
@@ -362,7 +357,7 @@ local function createPrompt(prompt, inputType, gui)
 		buttonImage.Image = "rbxasset://textures/ui/Controls/TouchTapIcon.png"
 		buttonImage.ImageColor3 = iconColor
 		buttonImage.Parent = resizeableInputFrame
-		
+
 		table.insert(tweensForFadeOut, TweenService:Create(buttonImage, tweenInfoQuick, { ImageTransparency = 1 }))
 		table.insert(tweensForFadeIn, TweenService:Create(buttonImage, tweenInfoQuick, { ImageTransparency = 0 }))
 	else
@@ -376,7 +371,6 @@ local function createPrompt(prompt, inputType, gui)
 		buttonImage.Image = "rbxasset://textures/ui/Controls/key_single.png"
 		buttonImage.Parent = resizeableInputFrame
 		table.insert(tweensForFadeOut, TweenService:Create(buttonImage, tweenInfoQuick, { ImageTransparency = 1 }))
-		--table.insert(tweensForFadeIn, TweenService:Create(buttonImage, tweenInfoQuick, { ImageTransparency = 0 }))
 
 		local buttonTextString = UserInputService:GetStringForKeyCode(prompt.KeyboardKeyCode)
 		roundFrame.BackgroundColor3 = KeyboardButtonColor[prompt.KeyboardKeyCode] or roundFrame.BackgroundColor3
@@ -511,12 +505,11 @@ local function createPrompt(prompt, inputType, gui)
 		for _, tween in ipairs(tweensForFadeIn) do
 			tween:Play()
 		end
-		
+
 		actionText.TextScaled = true
 	end)
 
 	local function updateUIFromPrompt()
-		-- todo: Use AutomaticSize instead of GetTextSize when that feature becomes available
 		local actionTextSize =
 			TextService:GetTextSize(prompt.ActionText, 24, Enum.Font.Highway, Vector2.new(1000, 1000))
 		local objectTextSize =

@@ -1,10 +1,12 @@
 --!strict
 local DailyServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local HTS = game:GetService('HttpService')
 
+--// Modules
 local DLY_CONFIGS = require(RPS.Modules.Configs.DailyConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)

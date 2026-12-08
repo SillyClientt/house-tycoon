@@ -3,6 +3,7 @@ local FurnitureUtils = {}
 
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)

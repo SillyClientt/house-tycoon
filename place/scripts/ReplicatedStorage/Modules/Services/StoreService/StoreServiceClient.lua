@@ -1,10 +1,12 @@
 --!strict
 local StoreServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local MPS = game:GetService('MarketplaceService')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local STR_CONFIGS = require(RPS.Modules.Configs.StoreConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)

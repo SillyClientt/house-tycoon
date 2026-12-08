@@ -1,12 +1,14 @@
 --!strict
 local AnalyticsServiceServer = {}
 
+--// Services
 local ANS = game:GetService('AnalyticsService')
 local HTP = game:GetService('HttpService')
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ANL_SSignals = require(script.Parent.AnalyticsServerSignals)
 local PLT_SSignals = require(SSG.Modules.Services.PlotService.PlotServerSignals)
@@ -27,7 +29,6 @@ type Session = {
 
 local sessions: {[Player]: Session} = {}
 
--- extra columns on funnel/custom events, so the dashboard can split by device and game version
 local DEVICES = {Touch = true, PC = true, Console = true}
 local FIELD_DEVICE = Enum.AnalyticsCustomFieldKeys.CustomField01.Name
 local FIELD_VERSION = Enum.AnalyticsCustomFieldKeys.CustomField02.Name
@@ -253,7 +254,6 @@ function AnalyticsServiceServer:Init()
 	RPS.Remotes.AnalyticsService.Track.OnServerEvent:Connect(function(Player, Name: any, Extra: any)
 		local session = sessions[Player]
 
-		-- the client says once what device it is on
 		if session and Name == 'Device' and typeof(Extra) == 'string' and DEVICES[Extra] and session.Device == 'Unknown' then
 			session.Device = Extra
 			return

@@ -1,9 +1,11 @@
 --!strict
 local Banner = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local PLT_CSignals = require(RPS.Modules.Services.PlotService.PlotClientSignals)
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)

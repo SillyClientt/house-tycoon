@@ -1,10 +1,12 @@
 --!strict
 local PlaceColour = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local FRN_Client = require(RPS.Modules.Services.FurnitureService.FurnitureServiceClient)
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)

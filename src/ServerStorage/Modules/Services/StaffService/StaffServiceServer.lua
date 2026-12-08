@@ -1,11 +1,13 @@
 --!strict
 local StaffServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 local RNS = game:GetService('RunService')
 
+--// Modules
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local STF_CONFIGS = require(RPS.Modules.Configs.StaffConfigs)
 

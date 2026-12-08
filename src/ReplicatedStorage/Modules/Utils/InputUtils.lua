@@ -1,6 +1,7 @@
 --!strict
 local InputUtils = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local UIS = game:GetService('UserInputService')
 local WKS = game:GetService('Workspace')
@@ -150,7 +151,6 @@ function InputUtils.SetTouch(Input: InputObject)
 	end
 end
 
--- point the touch ray at a screen spot (used to start a drag where the finger first landed)
 function InputUtils.SetTouchAt(Position: Vector3)
 	track()
 	lastTouch = Position

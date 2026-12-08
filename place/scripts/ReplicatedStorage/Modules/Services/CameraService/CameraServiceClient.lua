@@ -1,6 +1,7 @@
 --!strict
 local CameraServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local WKS = game:GetService('Workspace')
 local RPS = game:GetService('ReplicatedStorage')
@@ -8,6 +9,7 @@ local RNS = game:GetService('RunService')
 local CAS = game:GetService('ContextActionService')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local CAM_CSignals = require(script.Parent.CameraClientSignals)
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)

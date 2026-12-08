@@ -1,4 +1,6 @@
 --!strict
+
+--// Services
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
@@ -16,17 +18,9 @@ type NetworkTag = NetworkerUtils.NetworkTag
 type ClientAccess = NetworkerUtils.ClientAccess
 type RemotesContainer = NetworkerUtils.RemotesContainer
 
---[=[
-	NetworkerServer facilitates the communication of server-sided networking and handles client networking requests  
-	@class NetworkerServer  
-]=]
 local NetworkerServer = {}
 NetworkerServer.__index = NetworkerServer
 
---[=[
-	@within NetworkerServer  
-	@type PlayerGroup Player | { Player }  
-]=]
 type PlayerGroup = Player | { Player }
 
 export type NetworkerServer = typeof(setmetatable(
@@ -43,13 +37,6 @@ export type NetworkerServer = typeof(setmetatable(
 	NetworkerServer
 	))
 
---[=[
-	Constructs a new NetworkerServer  
-	@param networkTag NetworkTag -- The unqiue tag of the networker  
-	@param module table? -- The class or service the client will be communicating with  
-	@param clientAccess ClientAccess? -- The methods that the client is allowed to call  
-	@return NetworkerServer  
-]=]
 function NetworkerServer.new(networkTag: NetworkTag, module: {}?, clientAccess: ClientAccess?): NetworkerServer
 	assert(RunService:IsServer(), "NetworkerServer can only be created on the server")
 
@@ -110,12 +97,6 @@ function NetworkerServer.new(networkTag: NetworkTag, module: {}?, clientAccess: 
 	return self
 end
 
---[=[
-	Adds a client access method(s) to the NetworkerServer
-	@param module any -- The class or service the client will be communicating with  
-	@param methods ClientAccess -- The methods that the client is allowed to call
-	@return ()  
-]=]
 function NetworkerServer.addClientAccess(self: NetworkerServer, module: any, methods: { any }): ()
 	local function addAccess(accessModule: any)
 		for _, method in methods do
@@ -144,11 +125,6 @@ function NetworkerServer.addClientAccess(self: NetworkerServer, module: any, met
 	end
 end
 
---[=[
-	Adds a player to the list of recipients  
-	@param player Player -- The player to add to the list of recipients  
-	@return ()  
-]=]
 function NetworkerServer.addRecipient(self: NetworkerServer, player: Player): ()
 	if not self.recipients then
 		self.recipients = {}
@@ -158,11 +134,6 @@ function NetworkerServer.addRecipient(self: NetworkerServer, player: Player): ()
 	table.insert(self.recipients, player)
 end
 
---[=[
-	Removes a player from the list of recipients  
-	@param player Player -- The player to remove from the list of recipients  
-	@return ()  
-]=]
 function NetworkerServer.removeRecipient(self: NetworkerServer, player: Player): ()
 	if not self.recipients then
 		return
@@ -174,21 +145,10 @@ function NetworkerServer.removeRecipient(self: NetworkerServer, player: Player):
 	end
 end
 
---[=[
-	Clears the list of recipients  
-	@return ()  
-]=]
 function NetworkerServer.clearRecipients(self: NetworkerServer): ()
 	self.recipients = nil
 end
 
---[=[
-	Fires a method to the given players  
-	@param players PlayerGroup -- The players to fire the method to  
-	@param method string -- The name of the method to fire  
-	@param ... any? -- The arguments to pass to the method  
-	@return ()  
-]=]
 function NetworkerServer.fire(self: NetworkerServer, players: PlayerGroup, method: string, ...: any?): ()
 	if typeof(players) == "Instance" then
 		self.event:FireClient(players, method, ...)
@@ -200,23 +160,10 @@ function NetworkerServer.fire(self: NetworkerServer, players: PlayerGroup, metho
 	end
 end
 
---[=[
-	Fires a method to all players  
-	@param method string -- The name of the method to fire  
-	@param ... any? -- The arguments to pass to the method  
-	@return ()  
-]=]
 function NetworkerServer.fireAll(self: NetworkerServer, method: string, ...: any?): ()
 	self.event:FireAllClients(method, ...)
 end
 
---[=[
-	Fires a method to all players except the given players  
-	@param players PlayerGroup -- The players to exclude from the firing  
-	@param method string -- The name of the method to fire  
-	@param ... any? -- The arguments to pass to the method  
-	@return ()  
-]=]
 function NetworkerServer.fireAllExcept(self: NetworkerServer, players: PlayerGroup, method: string, ...: any?): ()
 	if typeof(players) == "Instance" then
 		players = { players }
@@ -229,12 +176,6 @@ function NetworkerServer.fireAllExcept(self: NetworkerServer, players: PlayerGro
 	end
 end
 
---[=[
-	Fires a method to the list of recipients  
-	@param method string -- The name of the method to fire  
-	@param ... any? -- The arguments to pass to the method  
-	@return ()  
-]=]
 function NetworkerServer.fireRecipients(self: NetworkerServer, method: string, ...: any?): ()
 	if not self.recipients then
 		warn("No recipients set for service ", self.networkTag)
@@ -244,52 +185,22 @@ function NetworkerServer.fireRecipients(self: NetworkerServer, method: string, .
 	self:fire(self.recipients, method, ...)
 end
 
---[=[
-	Sets a value to the given players  
-	@param players PlayerGroup -- The players to set the value to  
-	@param index string -- The name of the value being set  
-	@param value any? -- The value being set  
-	@return ()  
-]=]
 function NetworkerServer.set(self: NetworkerServer, players: PlayerGroup, index: string, value: any?)
 	self:fire(players, NetworkerUtils.SET_TAG, index, value)
 end
 
---[=[
-	Sets a value to all players  
-	@param index string -- The name of the value being set  
-	@param value any? -- The value being set  
-	@return ()  
-]=]
 function NetworkerServer.setAll(self: NetworkerServer, index: string, value: any?)
 	self:fireAll(NetworkerUtils.SET_TAG, index, value)
 end
 
---[=[
-	Sets a value to all players except the given players  
-	@param players PlayerGroup -- The players to exclude from the setting  
-	@param index string -- The name of the value being set  
-	@param value any? -- The value being set  
-	@return ()  
-]=]
 function NetworkerServer.setAllExcept(self: NetworkerServer, players: PlayerGroup, index: string, value: any?)
 	self:fireAllExcept(players, NetworkerUtils.SET_TAG, index, value)
 end
 
---[=[
-	Sets a value to the list of recipients  
-	@param index string -- The name of the value being set  
-	@param value any? -- The value being set  
-	@return ()  
-]=]
 function NetworkerServer.setRecipients(self: NetworkerServer, index: string, value: any?): ()
 	self:fireRecipients(NetworkerUtils.SET_TAG, index, value)
 end
 
---[=[
-	Destroys the NetworkerServer  
-	@return ()  
-]=]
 function NetworkerServer.destroy(self: NetworkerServer): ()
 	self.remotes:Destroy()
 	self:clearRecipients()

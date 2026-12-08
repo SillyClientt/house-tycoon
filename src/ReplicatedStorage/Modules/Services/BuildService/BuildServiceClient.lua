@@ -1,6 +1,7 @@
 --!strict
 local BuildServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local WKS = game:GetService('Workspace')
 local RPS = game:GetService('ReplicatedStorage')
@@ -9,6 +10,7 @@ local RNS = game:GetService('RunService')
 local SDS = game:GetService('SoundService')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local BLD_CSignals = require(script.Parent.BuildClientSignals)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
@@ -226,7 +228,6 @@ local function clearPreview()
 	pendingRoom = nil
 end
 
--- touch building waits a moment before it starts, so a pinch or a second finger never builds
 local TOUCH_WAIT = 0.12
 
 local touchHooks: {RBXScriptConnection} = {}
@@ -249,7 +250,6 @@ local function dropTouches()
 	touchBlocked = false
 end
 
--- stop the current touch build and ignore new ones until every finger is lifted
 local function blockTouches()
 	touchBlocked = true
 	waitingTouch = nil
@@ -261,7 +261,6 @@ local function blockTouches()
 	end
 end
 
--- on touch there is no hover: hints only show while a finger is down, not stuck where the last tap was
 local function touchIdle(): boolean
 	return INP_UTILS.IsTouch() and buildTouch == nil
 end
@@ -623,7 +622,6 @@ function BuildServiceClient:SetMode(NewMode: string)
 		waitingStart = nil
 		buildTouch = Input
 
-		-- press where the finger first landed, then follow the finger
 		INP_UTILS.SetTouchAt(Start)
 		BuildServiceClient:Press()
 		INP_UTILS.SetTouch(Input)
@@ -670,8 +668,6 @@ function BuildServiceClient:SetMode(NewMode: string)
 
 		fingers[Input] = nil
 
-		-- a quick tap lifts before the wait is over: press and let go at once
-		-- (a fast swipe also lands here, so read where the finger ended before letting go)
 		if waitingTouch == Input and waitingStart and not touchBlocked then
 			startTouch(Input, waitingStart)
 			BuildServiceClient:Update()
@@ -687,7 +683,6 @@ function BuildServiceClient:SetMode(NewMode: string)
 		end
 	end))
 
-	-- the screen changing size (rotating, split view) moves everything under the finger
 	table.insert(touchHooks, WKS.CurrentCamera:GetPropertyChangedSignal('ViewportSize'):Connect(function()
 		if next(fingers) ~= nil then
 			blockTouches()

@@ -1,11 +1,13 @@
 --!strict
 local Notifications = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SDS = game:GetService('SoundService')
 local TWS = game:GetService('TweenService')
 
+--// Modules
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 

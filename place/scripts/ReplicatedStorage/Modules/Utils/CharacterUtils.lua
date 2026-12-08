@@ -1,9 +1,11 @@
 --!strict
 local CharacterUtils = {}
 
+--// Services
 local WKS = game:GetService('Workspace')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local DRS_UTILS = require(RPS.Modules.Utils.DressUtils)
 local CLN_UTILS = require(RPS.Modules.Utils.CollisionUtils)
 local DAT_TYPES = require(RPS.Modules.Types.DataTypes)
@@ -14,19 +16,19 @@ function CharacterUtils.Create(Category: string | Model, WithoutHair: boolean?, 
 	if typeof(Category) == 'Instance' and Category:IsA('Model') then
 		local char = Category:Clone()
 		local animator = Category:FindFirstChildWhichIsA('Animator', true) :: Animator
-		
+
 		CLN_UTILS.SetCollisionGroup(char, 'NPC')
 
 		return char, animator
 	end
-	
+
 	local rigs = RPS.Assets.Rigs:GetChildren()
 	local char = Category and RPS.Assets.Rigs:FindFirstChild(Category) :: Model? or rigs[math.random(1, #rigs)] :: Model
-	
+
 	char = char:Clone()
 	char:SetAttribute('Gender', Category or char.Name)
 	char:ScaleTo(Scale or 1)
-	
+
 	local colors = RPS.Assets.BodyColors:GetChildren()
 	local color = colors[math.random(1, #colors)]:Clone()
 	color.Parent = char
@@ -34,7 +36,7 @@ function CharacterUtils.Create(Category: string | Model, WithoutHair: boolean?, 
 	local genderOutfits = RPS.Assets.Clothes:FindFirstChild(char.Name) :: Folder
 	local outfits = (genderOutfits):GetChildren()
 	local outfit = outfits[math.random(1, #outfits)]:GetChildren() :: {Accessory | Pants | Shirt}
-	
+
 	for _, accessory in outfit do
 		if accessory:FindFirstChild('HatAttachment', true) then
 			WithoutHair = true
@@ -45,11 +47,11 @@ function CharacterUtils.Create(Category: string | Model, WithoutHair: boolean?, 
 	local hair = hairs[math.random(1, #hairs)]:Clone()
 	hair:SetAttribute('Hair', true)
 	hair.Parent = char
-	
+
 	DRS_UTILS.DressUp(char, outfit, 'Outfit', WithoutHair)
-	
+
 	CLN_UTILS.SetCollisionGroup(char, 'NPC')
-	
+
 	return char, char:FindFirstChildWhichIsA('Animator', true) :: Animator
 end
 
@@ -58,7 +60,7 @@ function CharacterUtils.ChangeNPCType(Character: Model, NewCategory: CFG_TYPES.N
 	local genderOutfits = RPS.Assets.Clothes:FindFirstChild(Character:GetAttribute('Gender')) :: Folder
 	local outfits = (genderOutfits:FindFirstChild(NewCategory) :: Folder):GetChildren()
 	local outfit = outfits[math.random(1, #outfits)]:GetChildren() :: {Accessory | Pants | Shirt}
-	
+
 	for _, accessory in outfit do
 		if accessory:FindFirstChild('HatAttachment', true) then
 			WithoutHair = true
@@ -78,7 +80,7 @@ function CharacterUtils.ToData(NPC: Model): DAT_TYPES.NPCData
 			break
 		end
 	end
-	
+
 	local data: DAT_TYPES.NPCData = {
 		Name = NPC.Name,
 		Gender = NPC:GetAttribute('Gender'),
@@ -86,7 +88,7 @@ function CharacterUtils.ToData(NPC: Model): DAT_TYPES.NPCData
 		BodyColor = (NPC:FindFirstChildOfClass('BodyColors') :: BodyColors).Name,
 		Hair = hair
 	}
-	
+
 	return data
 end
 
@@ -115,7 +117,7 @@ function CharacterUtils.ToNPC(Data: DAT_TYPES.NPCData): Model
 	CLN_UTILS.SetCollisionGroup(char, 'NPC')
 
 	DRS_UTILS.DressUp(char, outfit)
-	
+
 	return char
 end
 

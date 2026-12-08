@@ -1,11 +1,13 @@
 --!strict
 local Leaderboards = {}
 
+--// Services
 local HTP = game:GetService('HttpService')
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local SOC_CONFIGS = require(RPS.Modules.Configs.SocialConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)

@@ -1,11 +1,13 @@
 --!strict
 local PlayerServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local RNS = game:GetService('RunService')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local DEFAULT_DATA = require(script.DefaultData)
 

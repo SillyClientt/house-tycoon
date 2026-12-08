@@ -1,9 +1,11 @@
 --!strict
 local ProfessionServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local PRO_UTILS = require(RPS.Modules.Utils.ProfessionUtils)

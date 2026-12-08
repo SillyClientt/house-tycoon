@@ -1,14 +1,14 @@
 --!strict
--- INVITE pill in the top bar: opens Roblox's invite friends prompt. The reward is given on the
--- server when a friend joins from the invite (SocialService/Invites).
 local Invite = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SCS = game:GetService('SocialService')
 
 local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 
+--// Modules
 local SOC_CONFIGS = require(RPS.Modules.Configs.SocialConfigs)
 local ICN_CONFIGS = require(RPS.Modules.Configs.IconConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
@@ -51,7 +51,6 @@ function Invite:Init()
 		Invite:Prompt()
 	end)
 
-	-- only shown when this player can send invites, and not during the step tutorial
 	local canInvite = false
 
 	local function refresh()

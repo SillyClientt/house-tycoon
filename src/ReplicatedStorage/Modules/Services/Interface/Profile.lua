@@ -1,10 +1,12 @@
 --!strict
 local Profile = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local TWS = game:GetService('TweenService')
 
+--// Modules
 local INT_CONFIGS = require(RPS.Modules.Configs.InterfaceConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)

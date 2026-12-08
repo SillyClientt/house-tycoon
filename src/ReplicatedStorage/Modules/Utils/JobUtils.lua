@@ -1,9 +1,11 @@
 --!strict
 local JobUtils = {}
 
+--// Services
 local HTS = game:GetService('HttpService')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)
@@ -587,7 +589,6 @@ function JobUtils.EstimateCost(TypeId: string, StyleId: string): number
 		+ jobType.Items * average(FRN_CONFIGS.Items, style.Items, 120))
 end
 
--- what a client job should pay, from a 1-star to a 5-star house (shown on the job board)
 function JobUtils.EstimatePay(Lot: Instance, TypeId: string, StyleId: string, Tier: number?, Vip: boolean?): (number, number)
 	local jobType = JOB_CONFIGS.Types[TypeId]
 

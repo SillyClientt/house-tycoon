@@ -1,12 +1,14 @@
 --!strict
 local BuildBar = {}
 
+--// Services
 local GUS = game:GetService('GuiService')
 local PLS = game:GetService('Players')
 local RNS = game:GetService('RunService')
 local RPS = game:GetService('ReplicatedStorage')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
 local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)

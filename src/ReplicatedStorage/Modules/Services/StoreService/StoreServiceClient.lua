@@ -1,10 +1,12 @@
 --!strict
 local StoreServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local MPS = game:GetService('MarketplaceService')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local STR_CONFIGS = require(RPS.Modules.Configs.StoreConfigs)
 local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
@@ -127,7 +129,6 @@ end
 local BUSY_PANELS = {'Catalogue', 'Jobs', 'Controls', 'BoardExit'}
 local BUSY_WINDOWS = {'Career', 'Daily', 'Gifts', 'Settings', 'Streets', 'HouseDone'}
 
--- true while the player is shopping, building, reading a board, in a window or still in the tutorial
 local function isBusy(): boolean
 	local plrGui = plr:FindFirstChild('PlayerGui')
 	local hud = plrGui and plrGui:FindFirstChild('HUD')
@@ -162,8 +163,6 @@ local function starterOffer()
 		return
 	end
 
-	-- never pop up on top of something the player is doing; wait until they are free
-	-- (free for two checks in a row, so it does not jump in the moment a window closes)
 	local freeChecks = 0
 
 	while freeChecks < 2 do
@@ -175,7 +174,6 @@ local function starterOffer()
 		return
 	end
 
-	-- shown already today (in this or an earlier visit): don't show it again
 	local last = plr:GetAttribute('StarterOfferAt')
 
 	if typeof(last) ~= 'number' or os.time() - last < STR_CONFIGS.StarterOfferGap then

@@ -1,6 +1,7 @@
 --!strict
 local Layout = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local RNS = game:GetService('RunService')
@@ -130,7 +131,6 @@ local function overhang(Object: GuiObject): number
 	return most
 end
 
--- how far (as a share of the height) children stick out above the top, e.g. a header or close button
 local function overhangTop(Object: GuiObject): number
 	local most = 0
 
@@ -235,8 +235,6 @@ local function contentShare(Panel: GuiObject): number
 	return math.clamp((right - left) / Panel.AbsoluteSize.X, 0.3, 1)
 end
 
--- The Free Gift / Group / event pills sit in Roblox's top bar. TopbarSafeInsets sometimes reports a huge
--- area after the screen changes size, which blew the pills up over everything, so the bar is placed by hand.
 local function layTopBar()
 	local pills = plrGui:FindFirstChild('TopPills') :: ScreenGui?
 	local bar = pills and pills:FindFirstChild('TopBar') :: GuiObject?
@@ -295,7 +293,6 @@ local function lay()
 	local panel = tools and tools:FindFirstChild('Panel') :: GuiObject?
 
 	local leftBoxes: {Box} = {}
-	-- the row along the top-left (profile, and on touch the money and chips beside it)
 	local topRow: {Box} = {}
 	local rightBoxes: {Box} = {}
 	local topRight = 0
@@ -492,25 +489,20 @@ local function lay()
 		end
 	end
 
-	-- the shop and job list sit in the free space: right of the left buttons, under the money row,
-	-- left of the side buttons, so they never cover the money or the menu
 	local areaRight = screen.X - gap
 	local areaTop = gap
 	local areaBottom = screen.Y - gap
 
-	-- top row (profile, and on touch the money and chips beside it): the area starts under it
 	for _, box in topRow do
 		areaTop = math.max(areaTop, box.Y + box.H + gap * 0.5)
 	end
 
-	-- boxes low on the left (money on PC): the area ends above them
 	for _, box in leftBoxes do
 		if box.Y > screen.Y * 0.6 then
 			areaBottom = math.min(areaBottom, box.Y - gap)
 		end
 	end
 
-	-- the menu column reaching below the top row: the area starts right of it
 	local areaLeft = gap
 
 	for _, box in leftBoxes do
@@ -523,7 +515,6 @@ local function lay()
 		areaRight = math.min(areaRight, box.X - gap)
 	end
 
-	-- the side buttons' icons stick out to the left of their frame
 	for _, object in {side, controls} do
 		if object and object.Visible then
 			local edge = object.AbsolutePosition.X
@@ -549,7 +540,6 @@ local function lay()
 		local width = areaRight - areaLeft
 		local height = (areaBottom - areaTop) / (1 + above)
 
-		-- not enough room beside the buttons (very small screen): fall back to the middle of the screen
 		if width < full.X * 0.6 or height < full.Y * 0.6 then
 			apply(Object, intoScreen(Object, windowUnit, screen))
 			return

@@ -1,10 +1,12 @@
 --!strict
 local Jobs = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local UIS = game:GetService('UserInputService')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)

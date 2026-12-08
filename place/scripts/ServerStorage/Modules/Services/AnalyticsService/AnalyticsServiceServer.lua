@@ -1,12 +1,14 @@
 --!strict
 local AnalyticsServiceServer = {}
 
+--// Services
 local ANS = game:GetService('AnalyticsService')
 local HTP = game:GetService('HttpService')
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ANL_SSignals = require(script.Parent.AnalyticsServerSignals)
 local PLT_SSignals = require(SSG.Modules.Services.PlotService.PlotServerSignals)

@@ -1,9 +1,11 @@
 --!strict
 local BonusUtils = {}
 
+--// Services
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)
 local EVT_CONFIGS = require(RPS.Modules.Configs.EventConfigs)
 local PRO_UTILS = require(RPS.Modules.Utils.ProfessionUtils)

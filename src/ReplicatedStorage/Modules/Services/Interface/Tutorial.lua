@@ -1,11 +1,13 @@
 --!strict
 local Tutorial = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RNS = game:GetService('RunService')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)
 local BRD_Client = require(RPS.Modules.Services.BoardService.BoardServiceClient)
@@ -537,7 +539,6 @@ local function makePlan(Step: number): Plan?
 	end
 
 	if config.Id == 'Walls' then
-		-- nothing built yet: one corner-to-corner drag builds the whole room
 		local all = {}
 
 		for _, side in getSides(lot) do
@@ -554,7 +555,6 @@ local function makePlan(Step: number): Plan?
 			return {Hint = 'Room', Drag = {point(lot, x, z, 0.5), point(lot, x + 2, z + 2, 0.5)}, Ghosts = all}
 		end
 
-		-- some walls are there: guide the missing sides one by one
 		for _, side in getSides(lot) do
 			local missing = {}
 

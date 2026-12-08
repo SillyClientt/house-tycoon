@@ -1,9 +1,11 @@
 --!strict
 local Staff = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local STF_CONFIGS = require(RPS.Modules.Configs.StaffConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 

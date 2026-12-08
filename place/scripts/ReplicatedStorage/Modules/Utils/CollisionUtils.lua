@@ -6,7 +6,7 @@ function CollisionUtils.SetCollisionGroup(Object: Instance, Group: string)
 	if Object:IsA('BasePart') then
 		Object.CollisionGroup = Group
 	end
-	
+
 	for _, desc in Object:GetDescendants() do
 		if not desc:IsA('BasePart') then
 			continue

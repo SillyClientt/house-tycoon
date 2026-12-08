@@ -1,10 +1,12 @@
 --!strict
 local Group = {}
 
+--// Services
 local GPS = game:GetService('GroupService')
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local SOC_CONFIGS = require(RPS.Modules.Configs.SocialConfigs)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 

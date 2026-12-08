@@ -1,9 +1,11 @@
 --!strict
 local ProfessionServiceServer = {}
 
+--// Services
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local HSE_SSignals = require(SSG.Modules.Services.HouseService.HouseServerSignals)
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
 local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)

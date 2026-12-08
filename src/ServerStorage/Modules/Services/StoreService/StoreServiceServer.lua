@@ -1,11 +1,13 @@
 --!strict
 local StoreServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local MPS = game:GetService('MarketplaceService')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
@@ -226,7 +228,6 @@ local function loadPlayer(Player: Player)
 		end
 	end
 
-	-- when the starter pack popup was last shown, so it shows at most once a day
 	Player:SetAttribute('StarterOfferAt', if typeof(store.StarterOfferAt) == 'number' then store.StarterOfferAt else 0)
 
 	if typeof(store.BoostUntil) == 'number' and store.BoostUntil > os.time() then
@@ -284,7 +285,6 @@ function StoreServiceServer:Init()
 	RPS.Remotes.StoreService.StarterShown.OnServerEvent:Connect(function(Player)
 		local last = Player:GetAttribute('StarterOfferAt')
 
-		-- only the first call in a gap counts, so spamming it does nothing
 		if not DAT_Server:hasProfile(Player) or (typeof(last) == 'number' and os.time() - last < STR_CONFIGS.StarterOfferGap) then
 			return
 		end

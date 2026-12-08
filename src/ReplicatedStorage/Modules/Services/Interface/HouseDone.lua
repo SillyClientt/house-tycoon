@@ -1,12 +1,12 @@
 --!strict
--- When a house is finished, a popup offers SELL or RENT right away,
--- so the player does not have to walk back to the job board.
 local HouseDone = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SDS = game:GetService('SoundService')
 
+--// Modules
 local TUT_CONFIGS = require(RPS.Modules.Configs.TutorialConfigs)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
@@ -20,7 +20,6 @@ local remotes = RPS:WaitForChild('Remotes'):WaitForChild('HouseService')
 
 local CHECK_EVERY = 1.5
 
--- jobs the player already answered (by the time the job started), so the popup shows once per house
 local answered: {[string]: boolean} = {}
 local current: Instance? = nil
 
@@ -74,7 +73,6 @@ local function build()
 	gui.DisplayOrder = 5
 	gui.Parent = plrGui
 
-	-- sized like the other windows on the 1280x720 design page; Layout fits it to the screen
 	window = Instance.new('Frame')
 	window.Name = 'Window'
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -122,7 +120,6 @@ end
 
 local function check()
 	if window.Visible then
-		-- the house changed (sold from the board, smashed, ...): close the popup
 		if not current or not current:GetAttribute('JobType') or current:GetAttribute('State') == 'Rented' then
 			close()
 		end
@@ -130,7 +127,6 @@ local function check()
 		return
 	end
 
-	-- the tutorial has its own sell step, so stay quiet until it is over
 	local step = plr:GetAttribute('TutorialStep')
 
 	if typeof(step) == 'number' and step ~= TUT_CONFIGS.Done then

@@ -1,11 +1,13 @@
 --!strict
 local AmbienceServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SDS = game:GetService('SoundService')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local SND_CONFIGS = require(RPS.Modules.Configs.SoundConfigs)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)
 local SET_Client = require(RPS.Modules.Services.SettingsService.SettingsServiceClient)

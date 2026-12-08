@@ -1,11 +1,13 @@
 --!strict
 local Catalogue = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local UIS = game:GetService('UserInputService')
 local RPS = game:GetService('ReplicatedStorage')
 local TXS = game:GetService('TextService')
 
+--// Modules
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)

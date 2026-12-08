@@ -1,9 +1,11 @@
 --!strict
 local BonusUtils = {}
 
+--// Services
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local PRO_CONFIGS = require(RPS.Modules.Configs.ProfessionConfigs)
 local EVT_CONFIGS = require(RPS.Modules.Configs.EventConfigs)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
@@ -57,7 +59,6 @@ function BonusUtils.Get(Lot: Instance, Aspects: {{Id: string, Score: number}}, S
 		end
 	end
 
-	-- yards further down the street pay more, because the player paid to open that road
 	local road = PLT_CONFIGS.Roads[Lot:GetAttribute('Segment') or 1]
 
 	if road and road.Bonus and road.Bonus > 0 then

@@ -1,11 +1,13 @@
 --!strict
 local Guide = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 local RNS = game:GetService('RunService')
 
+--// Modules
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)
 local BRD_Client = require(RPS.Modules.Services.BoardService.BoardServiceClient)

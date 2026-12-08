@@ -1,6 +1,7 @@
 --!strict
 local SocialServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
@@ -9,6 +10,7 @@ local WKS = game:GetService('Workspace')
 local GPS = game:GetService('GroupService')
 local HTP = game:GetService('HttpService')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local ANL_SSignals = require(SSG.Modules.Services.AnalyticsService.AnalyticsServerSignals)
@@ -241,7 +243,6 @@ local function likeSign(Plot: Model): BasePart?
 	post.Material = Enum.Material.Wood
 	post.Parent = Plot
 
-	-- sized in studs (not pixels) and sitting right on top of the post, so it stays on the post up close
 	local billboard = Instance.new('BillboardGui')
 	billboard.Name = 'Likes'
 	billboard.Size = UDim2.fromScale(3.6, 1.6)

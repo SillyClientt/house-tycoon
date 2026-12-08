@@ -1,9 +1,11 @@
 --!strict
 local BoardExit = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local BRD_CSignals = require(RPS.Modules.Services.BoardService.BoardClientSignals)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)
 
@@ -41,7 +43,6 @@ function BoardExit:Init()
 			end
 		end
 
-		-- the jump button sat on top of the board's bottom row
 		local touch = plrGui:FindFirstChild('TouchGui') :: ScreenGui?
 
 		if touch then

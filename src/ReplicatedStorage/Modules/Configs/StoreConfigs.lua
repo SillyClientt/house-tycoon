@@ -30,7 +30,6 @@ StoreConfigs.VipSellBonus = 0.1
 StoreConfigs.PremiumBonus = 0.1
 StoreConfigs.BigGift = 3
 StoreConfigs.StarterOffer = 90
--- the starter pack popup shows at most once per this many seconds (one day)
 StoreConfigs.StarterOfferGap = 24 * 60 * 60
 
 return StoreConfigs

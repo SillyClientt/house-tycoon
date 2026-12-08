@@ -18,7 +18,6 @@ PlotConfigs.Layout = {
 	SegmentLength = 128
 }
 
--- Bonus: extra pay for houses on that part of the street (you paid to open it)
 PlotConfigs.Roads = {
 	{Cost = 0, Bonus = 0},
 	{Cost = 1000, Bonus = 0.1},

@@ -3,6 +3,7 @@ local FurnitureUtils = {}
 
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
@@ -164,7 +165,6 @@ function FurnitureUtils.GetHeight(Id: string): number
 	return (asset:FindFirstChild('Hitbox') :: BasePart).Size.Y
 end
 
--- rugs, mats and other things that lie flat on the floor
 local FLAT_HEIGHT = 0.6
 
 function FurnitureUtils.IsFlat(Id: string?): boolean
@@ -178,18 +178,15 @@ function FurnitureUtils.IsFlat(Id: string?): boolean
 		return false
 	end
 
-	-- every rug counts (their hitboxes are up to 1 stud tall), plus anything really thin
 	local name = if config then string.upper(config.Name) else ''
 
 	return string.find(name, 'RUG') ~= nil or string.find(Id, 'Rug') ~= nil or FurnitureUtils.GetHeight(Id) <= FLAT_HEIGHT
 end
 
--- a rug dropped close to another rug slides over so they touch, and lines up with it
 local RUG_REACH = 0.4
 
 local function snapToRugs(Lot: Instance, X: number, Z: number, SizeX: number, SizeZ: number): (number, number)
 	local x, z = X, Z
-	-- how close counts as "next to it": 40% of the rug's short side (at least 1.2 studs)
 	local reach = math.max(1.2, math.min(SizeX, SizeZ) * RUG_REACH)
 
 	for _, other in BLD_UTILS.GetFolder(Lot, 'Furniture'):GetChildren() do
@@ -298,7 +295,6 @@ function FurnitureUtils.CanPlace(Lot: Instance, Id: string, X: number, Z: number
 		end
 	end
 
-	-- a rug can go under furniture and furniture can stand on a rug; two rugs still can't overlap
 	local flat = FurnitureUtils.IsFlat(Id)
 
 	for _, furniture in BLD_UTILS.GetFolder(Lot, 'Furniture'):GetChildren() do

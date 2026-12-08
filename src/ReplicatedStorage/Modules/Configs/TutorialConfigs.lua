@@ -4,7 +4,6 @@ local TutorialConfigs = {}
 TutorialConfigs.Done = 99
 TutorialConfigs.SkipFrom = 3
 TutorialConfigs.Reward = 1000
--- small cash after each tutorial step (paid once, when the step is done)
 TutorialConfigs.StepRewards = {
 	Walls = 100,
 	Floor = 50,
@@ -16,7 +15,6 @@ TutorialConfigs.StepRewards = {
 TutorialConfigs.Search = 'COZY BED'
 TutorialConfigs.Windows = {'Daily', 'Store', 'Career', 'Streets', 'Settings'}
 TutorialConfigs.NearBoard = 14
--- after this many finished houses the player gets no more "go here, do this" hints or arrows
 TutorialConfigs.GuideHouses = 2
 
 TutorialConfigs.Steps = {

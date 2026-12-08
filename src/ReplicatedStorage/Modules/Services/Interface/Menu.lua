@@ -1,9 +1,11 @@
 --!strict
 local Menu = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local INT_CSignals = require(RPS.Modules.Services.InterfaceService.InterfaceClientSignals)

@@ -1,9 +1,11 @@
 --!strict
 local Banner = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local PLT_CSignals = require(RPS.Modules.Services.PlotService.PlotClientSignals)
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
@@ -64,7 +66,6 @@ local function needsClient(): boolean
 	return #lots > 0
 end
 
--- new players get hints until they have finished a few houses
 local function stillLearning(): boolean
 	local stats = plr:FindFirstChild('leaderstats')
 	local houses = stats and stats:FindFirstChild('Houses') :: IntValue?

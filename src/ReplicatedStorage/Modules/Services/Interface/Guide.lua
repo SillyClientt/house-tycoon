@@ -1,11 +1,13 @@
 --!strict
 local Guide = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 local RNS = game:GetService('RunService')
 
+--// Modules
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local BLD_Client = require(RPS.Modules.Services.BuildService.BuildServiceClient)
 local BRD_Client = require(RPS.Modules.Services.BoardService.BoardServiceClient)
@@ -83,7 +85,6 @@ local function hasJob(): boolean
 	return false
 end
 
--- the arrows stop once the player has finished a few houses
 local function stillLearning(): boolean
 	local stats = plr:FindFirstChild('leaderstats')
 	local houses = stats and stats:FindFirstChild('Houses') :: IntValue?

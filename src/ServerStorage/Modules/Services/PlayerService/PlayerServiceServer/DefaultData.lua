@@ -2,7 +2,7 @@
 local RPS = game:GetService('ReplicatedStorage')
 
 local data = {
-	Dirhams = 800, -- was 500; raised with the 30 Nov price rise so the tutorial house stays affordable
+	Dirhams = 800,
 	Furniture = {},
 	LastLogin = 0,
 	TotalTimePlayed = 0,

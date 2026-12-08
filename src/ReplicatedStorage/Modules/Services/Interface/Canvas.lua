@@ -99,8 +99,6 @@ local function pinLayout(Layout: UIGridStyleLayout, Horizontal: boolean, Length:
 	end
 end
 
--- UIPadding scale inside a ScrollingFrame is measured against the whole canvas, not the visible window,
--- so a long list got more and more padding and its last row was pushed out of reach. Turn it into pixels.
 local function pinPadding(Pad: UIPadding, Horizontal: boolean, Length: number)
 	local first = if Horizontal then 'PaddingLeft' else 'PaddingTop'
 	local second = if Horizontal then 'PaddingRight' else 'PaddingBottom'

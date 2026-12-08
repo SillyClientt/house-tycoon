@@ -1,10 +1,12 @@
 --!strict
 local PlotServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local WKS = game:GetService('Workspace')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local PLT_CSignals = require(script.Parent.PlotClientSignals)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local GRD_UTILS = require(RPS.Modules.Utils.GridUtils)

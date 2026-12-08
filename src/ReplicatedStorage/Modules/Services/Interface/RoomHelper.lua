@@ -1,13 +1,12 @@
 --!strict
--- Helps players finish a room while building:
---   * open wall ends glow red with "CLOSE THIS GAP!" until the walls make a closed room
---   * a closed room without a floor gets a FILL FLOOR button, then ADD ROOF once it is floored
 local RoomHelper = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local PLT_CONFIGS = require(RPS.Modules.Configs.PlotConfigs)
 local THEME = require(RPS.Modules.Configs.ThemeConfigs)
@@ -69,7 +68,6 @@ local function hideMarkers(From: number)
 	end
 end
 
--- every closed room on a lot (each found once)
 local function findRooms(Lot: Instance): {Room}
 	local rooms: {Room} = {}
 	local seen: {[string]: boolean} = {}
@@ -81,7 +79,6 @@ local function findRooms(Lot: Instance): {Room}
 			continue
 		end
 
-		-- the two cells either side of this wall
 		local sides = if dir == 'H' then {{x, z - 1}, {x, z}} else {{x - 1, z}, {x, z}}
 
 		for _, cell in sides do
@@ -116,7 +113,6 @@ local function findRooms(Lot: Instance): {Room}
 	return rooms
 end
 
--- wall ends that touch only one wall
 local function findOpenEnds(Lot: Instance): {Vector2}
 	local count: {[string]: number} = {}
 	local spots: {[string]: Vector2} = {}
@@ -148,7 +144,6 @@ local function findOpenEnds(Lot: Instance): {Vector2}
 	return open
 end
 
--- the room search walks the whole yard, so it only runs again when something was built or smashed
 local cache: {[Instance]: {Key: string, Rooms: {Room}, Open: {Vector2}}} = {}
 
 local function getShape(Lot: Instance): ({Room}, {Vector2})
@@ -243,7 +238,6 @@ local function refresh()
 		local rooms, open = getShape(lot)
 
 		if #rooms == 0 then
-			-- no closed room yet: show where the walls are open
 			local height = BLD_UTILS.GetCeiling(lot)
 			local ends: {Vector3} = {}
 
@@ -259,7 +253,6 @@ local function refresh()
 				table.insert(ends, base)
 			end
 
-			-- the label sits between the two open ends closest together: that is the gap to close
 			local best = if showGap then 0 else math.huge
 
 			for i = 1, #ends do
@@ -277,7 +270,6 @@ local function refresh()
 				showGap = ends[1] + Vector3.new(0, height / 2, 0)
 			end
 		elseif not offer then
-			-- a closed room: offer the floor first, then the roof
 			for _, room in rooms do
 				local floors = missing(lot, room, 'Floors')
 

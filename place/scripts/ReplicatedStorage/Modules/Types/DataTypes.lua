@@ -17,7 +17,7 @@ export type BuildingData = {
 	Type: string,
 	Level: number,
 	Tax: number,
-	
+
 	Construction: {
 		Built: boolean,
 		Progress: number
@@ -34,7 +34,7 @@ export type AmbientNPCData = {
 	Humanoid: Humanoid,
 	RootPart: BasePart,
 	Track: AnimationTrack,
-	
+
 	LastAcknowledge: number,
 	LastIdle: number,
 	Pathing: boolean,
@@ -45,13 +45,13 @@ export type AmbientNPCData = {
 
 	MoveAnimation: Animation,
 	IdleAnimation: Animation,
-	
+
 	Stats: {
 		Gui: BillboardGui,
 		Levels: Frame,
 		HealthBar: Frame,
 	}?,
-	
+
 	Level: number?,
 	Path: {Vector3Value}?
 }
@@ -77,24 +77,24 @@ export type TroopData = {
 
 export type ActiveTrooperData = {
 	Target: ActiveTrooperData?,
-	
+
 	ConfigKey: string,
 	Index: string | number,
-	
+
 	Model: Model,
 	RootPart: BasePart,
 	Animator: Animator,
 	Humanoid: Humanoid,
-	
+
 	Level: number,
 	State: string,
 	LastState: string,
 	Health: number,
 	MaxHealth: number,
-	
+
 	Stats: BillboardGui,
 	HealthBar: Frame,
-	
+
 	Track: AnimationTrack?,
 	Animations: {
 		Idle: Animation,

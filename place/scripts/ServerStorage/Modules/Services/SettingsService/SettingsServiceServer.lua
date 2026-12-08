@@ -1,9 +1,11 @@
 --!strict
 local SettingsServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local DAT_Server = require(RPS.Modules.Packages.DataService).server
 local SET_CONFIGS = require(RPS.Modules.Configs.SettingsConfigs)
 

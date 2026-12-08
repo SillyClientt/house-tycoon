@@ -178,10 +178,8 @@ function GridUtils.GetLineEdges(AX: number, AZ: number, BX: number, BZ: number, 
 	return edges
 end
 
--- how square a drag must be to build a whole room instead of one straight wall
 local ROOM_SHAPE = 0.3
 
--- a straight drag gives one wall line; a corner-to-corner drag gives the 4 walls of a closed room
 function GridUtils.GetWallEdges(AX: number, AZ: number, BX: number, BZ: number, Bounds: Bounds): ({string}, boolean)
 	local width = math.abs(BX - AX)
 	local depth = math.abs(BZ - AZ)

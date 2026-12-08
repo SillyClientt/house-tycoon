@@ -1,10 +1,12 @@
 --!strict
 local SettingsServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SDS = game:GetService('SoundService')
 
+--// Modules
 local DAT_Client = require(RPS.Modules.Packages.DataService).client
 local Signal = require(RPS.Modules.Packages.Signal)
 local SET_CONFIGS = require(RPS.Modules.Configs.SettingsConfigs)

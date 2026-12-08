@@ -1,6 +1,7 @@
 --!strict
 local EventServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local RNS = game:GetService('RunService')
@@ -8,6 +9,7 @@ local LGT = game:GetService('Lighting')
 local TWS = game:GetService('TweenService')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local EVT_CONFIGS = require(RPS.Modules.Configs.EventConfigs)
 local BNS_UTILS = require(RPS.Modules.Utils.BonusUtils)
 local INT_UTILS = require(RPS.Modules.Utils.InterfaceUtils)

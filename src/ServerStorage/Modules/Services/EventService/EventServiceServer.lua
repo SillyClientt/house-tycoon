@@ -1,11 +1,13 @@
 --!strict
 local EventServiceServer = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local SSG = game:GetService('ServerStorage')
 local WKS = game:GetService('Workspace')
 
+--// Modules
 local ECN_SSignals = require(SSG.Modules.Services.EconomyService.EconomyServerSignals)
 local HSE_SSignals = require(SSG.Modules.Services.HouseService.HouseServerSignals)
 local HSE_Server = require(SSG.Modules.Services.HouseService.HouseServiceServer)

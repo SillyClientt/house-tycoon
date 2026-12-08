@@ -3,11 +3,11 @@ export type NPCCategory = 'Peasant' | 'Knight' | 'Blacksmith' | 'Merchant' | 'Ki
 
 export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary'
 
-export type Animal = 'Chicken' | 'Cow' | 'Sheep' | 'Goat' | 'Horse' | 'Dog' | 'Cat' | 'Bear' | 'Fox' | 'Wolf' | 'Rabbit' | 'Deer' | 'Bee' | 'Butterfly' | 'Fish' 
+export type Animal = 'Chicken' | 'Cow' | 'Sheep' | 'Goat' | 'Horse' | 'Dog' | 'Cat' | 'Bear' | 'Fox' | 'Wolf' | 'Rabbit' | 'Deer' | 'Bee' | 'Butterfly' | 'Fish'
 
 export type Choice = 'Release' | 'Cook' | 'Knight' | 'Pardon' | 'Sell' | 'Grant' | 'Aid' | 'Accept' | 'Refuse' | 'Dungeon' | 'Ignore' | 'Send Guards'
 
-export type Building = 'Farm' | 'Blacksmith' | 'Wizard Tower' | 'Barracks' | 'Stables' 
+export type Building = 'Farm' | 'Blacksmith' | 'Wizard Tower' | 'Barracks' | 'Stables'
 
 export type LayoutType = 'Faceoff' | 'Diagonal' | 'Vertical'
 
@@ -37,13 +37,13 @@ export type CutsceneConfig = {
 			Interval: number,
 			Animation: {string}?,
 			WalkSpeed: number?,
-		
+
 			Subject: NPCCategory | number,
 			WithoutHair: boolean?,
 			Pivot: string?
 		}
 	}?,
-	
+
 	Music: Sound?,
 	Folder: string,
 	Info: TweenInfo,
@@ -57,7 +57,7 @@ export type CutsceneConfig = {
 
 export type OutcomeConfig = {
 	Building: Building,
-	
+
 	Spawn: {
 		[number]: {
 			Animation: {string}?,
@@ -82,7 +82,7 @@ export type OutcomeConfig = {
 			}?
 		}
 	}?,
-	
+
 	Music: {
 		Sound: Sound,
 		Volume: number,
@@ -123,7 +123,7 @@ export type DecisionConfig = {
 
 	Rarity: Rarity,
 	DecisionPlaintiff: number,
-	
+
 	Plaintiffs: {
 		{
 			Category: NPCCategory | Model,
@@ -134,7 +134,7 @@ export type DecisionConfig = {
 			Gender: Gender?,
 			Animation: {string}?,
 			Mumble: Sound?,
-			
+
 			Dialogue: {DialogueConfig}?
 		}
 	},
@@ -144,11 +144,11 @@ export type DecisionConfig = {
 		Buildings: {[Building]: number},
 		Choices: {[string]: Choice},
 	},
-	
+
 	Portrait: {
 		Image: string,
 		Title: string,
-		
+
 		Subjects: {ViewConfig}
 	},
 
@@ -158,12 +158,12 @@ export type DecisionConfig = {
 				When: 'Direct' | 'Dialogue',
 				Dispense: RewardConfig
 			}?,
-			
+
 			Deduction: {
 				When: 'Direct' | 'Dialogue',
 				Dispense: DeductionConfig
 			}?,
-			
+
 			Order: number,
 			Title: string,
 			Subjects: {ViewConfig},

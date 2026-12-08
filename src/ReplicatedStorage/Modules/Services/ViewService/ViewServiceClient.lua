@@ -1,11 +1,13 @@
 --!strict
 local ViewServiceClient = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local WKS = game:GetService('Workspace')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient)
 local SET_Client = require(RPS.Modules.Services.SettingsService.SettingsServiceClient)
 local PLT_CSignals = require(RPS.Modules.Services.PlotService.PlotClientSignals)

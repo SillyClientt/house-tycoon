@@ -1,9 +1,11 @@
 --!strict
 local JobUtils = {}
 
+--// Services
 local HTS = game:GetService('HttpService')
 local RPS = game:GetService('ReplicatedStorage')
 
+--// Modules
 local BLD_CONFIGS = require(RPS.Modules.Configs.BuildConfigs)
 local FRN_CONFIGS = require(RPS.Modules.Configs.FurnitureConfigs)
 local JOB_CONFIGS = require(RPS.Modules.Configs.JobConfigs)

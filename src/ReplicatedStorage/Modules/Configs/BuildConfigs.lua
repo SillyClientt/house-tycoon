@@ -18,7 +18,6 @@ BuildConfigs.WallRises = {
 	{Rise = 0.25, Name = 'LOW'}
 }
 
--- prices raised x1.5 on 30 Nov 2026 (economy balance)
 BuildConfigs.Walls = {
 	Brick = {
 		Order = 1,

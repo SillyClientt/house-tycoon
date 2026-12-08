@@ -1,10 +1,12 @@
 --!strict
 local Controls = {}
 
+--// Services
 local PLS = game:GetService('Players')
 local RPS = game:GetService('ReplicatedStorage')
 local UIS = game:GetService('UserInputService')
 
+--// Modules
 local BLD_CSignals = require(RPS.Modules.Services.BuildService.BuildClientSignals)
 local FRN_CSignals = require(RPS.Modules.Services.FurnitureService.FurnitureClientSignals)
 local CAM_CSignals = require(RPS.Modules.Services.CameraService.CameraClientSignals)

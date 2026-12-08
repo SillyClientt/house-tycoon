@@ -1,11 +1,7 @@
 --!strict
--- Roblox prompts at happy moments, right after a house is sold:
---   1st and 3rd house: favorite the game
---   2nd house (or the first rented house): turn on notifications for this game
---   4th house: invite friends
--- At most one prompt per house, and only when no window or tutorial is in the way.
 local Prompts = {}
 
+--// Services
 local AES = game:GetService('AvatarEditorService')
 local ENS = game:GetService('ExperienceNotificationService')
 local PLS = game:GetService('Players')
@@ -67,7 +63,6 @@ local function invite()
 	INV:Prompt()
 end
 
--- waits for a calm moment, then shows the prompt
 local function later(Prompt: () -> ())
 	if running then
 		return
@@ -113,7 +108,6 @@ function Prompts:Init()
 		end)
 	end)
 
-	-- the first time a house gets rented in this visit is also a good moment for notifications
 	task.spawn(function()
 		local PLT_Client = require(RPS.Modules.Services.PlotService.PlotServiceClient) :: any
 		local before = -1
